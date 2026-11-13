@@ -12,8 +12,6 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $table = 'users';
-
     protected $fillable = [
         'name',
         'username',
@@ -39,31 +37,26 @@ class User extends Authenticatable
         ];
     }
 
-    // Relasi akun dengan profil kurir
     public function kurir(): HasOne
     {
-        return $this->hasOne(Kurir::class, 'user_id');
+        return $this->hasOne(Kurir::class);
     }
 
-    // Relasi user sebagai pembuat tarif
     public function tarifDibuat(): HasMany
     {
         return $this->hasMany(Tarif::class, 'created_by');
     }
 
-    // Relasi user sebagai pelaku perubahan status
     public function riwayatStatus(): HasMany
     {
         return $this->hasMany(RiwayatStatus::class, 'actor_user_id');
     }
 
-    // Relasi user sebagai Admin pemberi penugasan
     public function penugasanDibuat(): HasMany
     {
         return $this->hasMany(Penugasan::class, 'admin_user_id');
     }
 
-    // Relasi user sebagai Admin penerima setoran COD
     public function setoranCodDiterima(): HasMany
     {
         return $this->hasMany(SetoranCod::class, 'admin_user_id');
