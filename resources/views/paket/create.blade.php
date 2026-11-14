@@ -18,10 +18,30 @@
         Lengkapi data pengirim, penerima, dan informasi paket dengan benar.
     </div>
 
+    @if (session('success_validasi'))
+        <div class="alert alert-success">
+            {{ session('success_validasi') }}
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <strong>Data paket belum valid.</strong>
+
+            <ul class="mb-0 mt-2">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="card border-0 shadow-sm">
         <div class="card-body p-4">
 
-            <form>
+            <form action="{{ route('admin.paket.validasi') }}"
+                method="POST">
+            @csrf
 
                 {{-- DATA PENGIRIM --}}
                 <h5 class="fw-bold mb-3">Data Pengirim</h5>
@@ -39,13 +59,17 @@
                         <option value="">-- Pilih Pelanggan --</option>
 
                         @foreach ($pelanggan as $item)
-                            <option value="{{ $item->id }}">
-                                {{ $item->nama_pelanggan }}
-                                - {{ $item->no_telepon }}
+                            <option value="{{ $item->id }}"
+                                {{ old('pelanggan_id') == $item->id ? 'selected' : '' }}>
+                                {{ $item->nama_pelanggan }} - {{ $item->no_telepon }}
                             </option>
                         @endforeach
 
                     </select>
+
+                    @error('pelanggan_id')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
 
                     <small class="text-muted">
                         Pilih pelanggan yang sudah terdaftar di sistem.
@@ -68,8 +92,14 @@
                                name="nama_penerima"
                                id="nama_penerima"
                                class="form-control"
+                               value="{{ old('nama_penerima') }}"
+                               maxlength="100"
                                placeholder="Masukkan nama penerima"
                                required>
+
+                        @error('nama_penerima')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
                     </div>
 
                     <div class="col-md-6">
@@ -81,9 +111,16 @@
                                name="no_telepon_penerima"
                                id="no_telepon_penerima"
                                class="form-control"
+                               value="{{ old('no_telepon_penerima') }}"
+                               minlength="10"
+                               maxlength="15"
                                placeholder="Masukkan nomor telepon"
                                inputmode="numeric"
                                required>
+
+                        @error('no_telepon_penerima')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
                     </div>
 
                     <div class="col-md-6">
@@ -95,8 +132,14 @@
                                name="kota_tujuan"
                                id="kota_tujuan"
                                class="form-control"
+                               value="{{ old('kota_tujuan') }}"
+                                maxlength="100"
                                placeholder="Contoh: Bandung"
                                required>
+
+                        @error('kota_tujuan')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
                     </div>
 
                     <div class="col-md-6">
@@ -108,8 +151,13 @@
                                   id="alamat_tujuan"
                                   class="form-control"
                                   rows="3"
+                                  maxlength="500"
                                   placeholder="Masukkan alamat lengkap penerima"
-                                  required></textarea>
+                                  required>{{ old('alamat_tujuan') }}</textarea>
+
+                        @error('alamat_tujuan')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
                     </div>
 
                 </div>
@@ -132,8 +180,13 @@
                                class="form-control"
                                min="0.01"
                                step="0.01"
+                               value="{{ old('berat_aktual') }}"
                                placeholder="Contoh: 1.5"
                                required>
+
+                        @error('berat_aktual')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
 
                         <small class="text-muted">
                             Masukkan berat aktual paket dalam kilogram.
@@ -151,10 +204,14 @@
                                 required>
 
                             <option value="">-- Pilih Layanan --</option>
-                            <option value="Reguler">Reguler</option>
-                            <option value="Express">Express</option>
+                            <option value="Reguler" {{ old('jenis_layanan') == 'Reguler' ? 'selected' : '' }}>Reguler</option>
+                            <option value="Express" {{ old('jenis_layanan') == 'Express' ? 'selected' : '' }}>Express</option>
 
                         </select>
+
+                        @error('jenis_layanan')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
                     </div>
 
                 </div>
@@ -174,10 +231,14 @@
                             class="form-select"
                             required>
 
-                        <option value="0">Non-COD</option>
-                        <option value="1">COD</option>
+                        <option value="0" {{ old('is_cod', '0') == '0' ? 'selected' : '' }}>Non-COD</option>
+                        <option value="1" {{ old('is_cod') == '1' ? 'selected' : '' }}>COD</option>
 
                     </select>
+
+                    @error('is_cod')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
                 </div>
 
                 <div class="mb-4">
@@ -191,7 +252,12 @@
                            class="form-control"
                            min="1"
                            step="1"
+                           value="{{ old('nilai_cod') }}"
                            placeholder="Masukkan nilai COD jika menggunakan COD">
+
+                    @error('nilai_cod')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
 
                     <small class="text-muted">
                         Isi jika jenis pembayaran menggunakan COD.
@@ -203,10 +269,8 @@
                 {{-- TOMBOL --}}
                 <div class="d-flex flex-wrap gap-2 mt-4">
 
-                    <button type="button"
-                            class="btn btn-primary-custom"
-                            disabled>
-                        Simpan Paket
+                    <button type="submit" class="btn btn-primary-custom">
+                        Validasi Data Paket
                     </button>
 
                     <a href="{{ route('admin.dashboard') }}"

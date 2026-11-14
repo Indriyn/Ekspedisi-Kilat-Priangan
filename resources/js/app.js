@@ -31,3 +31,31 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+    const pilihanPembayaran = document.getElementById('is_cod');
+    const kolomNilaiCod = document.getElementById('nilai_cod');
+
+    if (!pilihanPembayaran || !kolomNilaiCod) return;
+
+    function aturKolomCod() {
+        const menggunakanCod = pilihanPembayaran.value === '1';
+
+        kolomNilaiCod.disabled = !menggunakanCod;
+        kolomNilaiCod.required = menggunakanCod;
+
+        const pembungkus = kolomNilaiCod.closest('.mb-4');
+
+        if (pembungkus) {
+            pembungkus.style.display = menggunakanCod ? 'block' : 'none';
+        }
+
+        if (!menggunakanCod) {
+            kolomNilaiCod.value = '';
+        }
+    }
+
+    pilihanPembayaran.addEventListener('change', aturKolomCod);
+
+    aturKolomCod();
+});
