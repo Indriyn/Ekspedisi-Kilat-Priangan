@@ -39,7 +39,7 @@
                 Data Pelanggan
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('admin.kurir.index') }}" class="sidebar-link">
                 <span class="menu-icon">♙</span>
                 Data Kurir
             </a>
@@ -92,6 +92,12 @@
                 class="sidebar-link {{ request()->routeIs('manajer.pelanggan.*') ? 'active' : '' }}">
                 <span class="menu-icon">♧</span>
                 Data Pelanggan
+            </a>
+
+            <a href="{{ route('manajer.kurir.index') }}"
+                class="sidebar-link {{ request()->routeIs('manajer.kurir.*') ? 'active' : '' }}">
+                <span class="menu-icon">♙</span>
+                Data Kurir
             </a>
 
         </nav>

@@ -1,8 +1,9 @@
 <?php
 
-use App\Http\Controllers\PelangganController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\KurirController;
+use App\Http\Controllers\PelangganController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -60,6 +61,44 @@ Route::get('/admin/dashboard', function () {
 Route::get('/manajer/dashboard', function () {
     return view('dashboard.manajer');
 })->middleware(['auth', 'role:manajer'])->name('manajer.dashboard');
+
+// Admin: mengelola data kurir.
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+
+        Route::get('/kurir', [KurirController::class, 'indexAdmin'])
+            ->name('kurir.index');
+
+        Route::get('/kurir/tambah', [KurirController::class, 'create'])
+            ->name('kurir.create');
+
+        Route::post('/kurir', [KurirController::class, 'store'])
+            ->name('kurir.store');
+
+        Route::get('/kurir/{kurir}/edit', [KurirController::class, 'edit'])
+            ->name('kurir.edit');
+
+        Route::put('/kurir/{kurir}', [KurirController::class, 'update'])
+            ->name('kurir.update');
+
+        Route::patch('/kurir/{kurir}/status', [KurirController::class, 'toggleStatus'])
+            ->name('kurir.status');
+
+        Route::patch('/kurir/{kurir}/reset-password', [KurirController::class, 'resetPassword'])
+            ->name('kurir.reset-password');
+    });
+
+// Manajer: hanya melihat data kurir.
+Route::middleware(['auth', 'role:manajer'])
+    ->prefix('manajer')
+    ->name('manajer.')
+    ->group(function () {
+
+        Route::get('/kurir', [KurirController::class, 'indexManajer'])
+            ->name('kurir.index');
+    });
 
 // Logout.
 Route::post('/logout', [LoginController::class, 'logout'])
