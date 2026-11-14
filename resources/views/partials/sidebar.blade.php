@@ -44,6 +44,12 @@
                 Data Kurir
             </a>
 
+            <a href="{{ route('admin.tarif.index') }}"
+                class="sidebar-link {{ request()->routeIs('admin.tarif.*') ? 'active' : '' }}">
+                <span class="menu-icon">Rp</span>
+                Zona dan Tarif
+            </a>
+
             <a href="#" class="sidebar-link">
                 <span class="menu-icon">⇄</span>
                 Penugasan Kurir
@@ -68,8 +74,9 @@
                 Dashboard
             </a>
 
-            <a href="#" class="sidebar-link">
-                <span class="menu-icon">₱</span>
+            <a href="{{ route('manajer.tarif.index') }}"
+                class="sidebar-link {{ request()->routeIs('manajer.tarif.*') ? 'active' : '' }}">
+                <span class="menu-icon">Rp</span>
                 Pengaturan Tarif
             </a>
 

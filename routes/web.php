@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\KurirController;
 use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\TarifController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -98,6 +99,32 @@ Route::middleware(['auth', 'role:manajer'])
 
         Route::get('/kurir', [KurirController::class, 'indexManajer'])
             ->name('kurir.index');
+    });
+
+// Admin: hanya melihat zona dan tarif.
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+
+        Route::get('/tarif', [TarifController::class, 'indexAdmin'])
+            ->name('tarif.index');
+    });
+
+// Manajer: mengelola tarif.
+Route::middleware(['auth', 'role:manajer'])
+    ->prefix('manajer')
+    ->name('manajer.')
+    ->group(function () {
+
+        Route::get('/tarif', [TarifController::class, 'indexManajer'])
+            ->name('tarif.index');
+
+        Route::get('/tarif/tambah', [TarifController::class, 'create'])
+            ->name('tarif.create');
+
+        Route::post('/tarif', [TarifController::class, 'store'])
+            ->name('tarif.store');
     });
 
 // Logout.

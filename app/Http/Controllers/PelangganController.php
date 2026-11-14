@@ -44,7 +44,7 @@ class PelangganController extends Controller
                     );
                 });
             })
-            ->latest()
+            ->oldest()
             ->paginate(10)
             ->withQueryString();
 

@@ -39,7 +39,7 @@ class KurirController extends Controller
                         });
                 });
             })
-            ->latest()
+            ->oldest()
             ->paginate(10)
             ->withQueryString();
 
