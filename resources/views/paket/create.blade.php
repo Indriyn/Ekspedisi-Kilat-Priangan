@@ -1,0 +1,230 @@
+@extends('layouts.app')
+
+@section('title', 'Input Paket')
+
+@section('content')
+<div class="container-fluid">
+
+    {{-- Judul halaman --}}
+    <div class="mb-4">
+        <h4 class="fw-bold mb-1">Input Paket</h4>
+        <p class="text-muted mb-0">
+            Masukkan informasi pengiriman paket baru.
+        </p>
+    </div>
+
+    {{-- Informasi --}}
+    <div class="alert alert-info">
+        Lengkapi data pengirim, penerima, dan informasi paket dengan benar.
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <form>
+
+                {{-- DATA PENGIRIM --}}
+                <h5 class="fw-bold mb-3">Data Pengirim</h5>
+
+                <div class="mb-4">
+                    <label for="pelanggan_id" class="form-label">
+                        Nama Pengirim
+                    </label>
+
+                    <select name="pelanggan_id"
+                            id="pelanggan_id"
+                            class="form-select"
+                            required>
+
+                        <option value="">-- Pilih Pelanggan --</option>
+
+                        @foreach ($pelanggan as $item)
+                            <option value="{{ $item->id }}">
+                                {{ $item->nama_pelanggan }}
+                                - {{ $item->no_telepon }}
+                            </option>
+                        @endforeach
+
+                    </select>
+
+                    <small class="text-muted">
+                        Pilih pelanggan yang sudah terdaftar di sistem.
+                    </small>
+                </div>
+
+                <hr>
+
+                {{-- DATA PENERIMA --}}
+                <h5 class="fw-bold mb-3 mt-4">Data Penerima</h5>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6">
+                        <label for="nama_penerima" class="form-label">
+                            Nama Penerima
+                        </label>
+
+                        <input type="text"
+                               name="nama_penerima"
+                               id="nama_penerima"
+                               class="form-control"
+                               placeholder="Masukkan nama penerima"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="no_telepon_penerima" class="form-label">
+                            Nomor Telepon Penerima
+                        </label>
+
+                        <input type="text"
+                               name="no_telepon_penerima"
+                               id="no_telepon_penerima"
+                               class="form-control"
+                               placeholder="Masukkan nomor telepon"
+                               inputmode="numeric"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="kota_tujuan" class="form-label">
+                            Kota Tujuan
+                        </label>
+
+                        <input type="text"
+                               name="kota_tujuan"
+                               id="kota_tujuan"
+                               class="form-control"
+                               placeholder="Contoh: Bandung"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="alamat_tujuan" class="form-label">
+                            Alamat Tujuan
+                        </label>
+
+                        <textarea name="alamat_tujuan"
+                                  id="alamat_tujuan"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Masukkan alamat lengkap penerima"
+                                  required></textarea>
+                    </div>
+
+                </div>
+
+                <hr>
+
+                {{-- DATA PAKET --}}
+                <h5 class="fw-bold mb-3 mt-4">Informasi Paket</h5>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6">
+                        <label for="berat_aktual" class="form-label">
+                            Berat Paket (Kg)
+                        </label>
+
+                        <input type="number"
+                               name="berat_aktual"
+                               id="berat_aktual"
+                               class="form-control"
+                               min="0.01"
+                               step="0.01"
+                               placeholder="Contoh: 1.5"
+                               required>
+
+                        <small class="text-muted">
+                            Masukkan berat aktual paket dalam kilogram.
+                        </small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="jenis_layanan" class="form-label">
+                            Jenis Layanan
+                        </label>
+
+                        <select name="jenis_layanan"
+                                id="jenis_layanan"
+                                class="form-select"
+                                required>
+
+                            <option value="">-- Pilih Layanan --</option>
+                            <option value="Reguler">Reguler</option>
+                            <option value="Express">Express</option>
+
+                        </select>
+                    </div>
+
+                </div>
+
+                <hr>
+
+                {{-- PEMBAYARAN --}}
+                <h5 class="fw-bold mb-3 mt-4">Informasi Pembayaran</h5>
+
+                <div class="mb-3">
+                    <label for="is_cod" class="form-label">
+                        Jenis Pembayaran
+                    </label>
+
+                    <select name="is_cod"
+                            id="is_cod"
+                            class="form-select"
+                            required>
+
+                        <option value="0">Non-COD</option>
+                        <option value="1">COD</option>
+
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="nilai_cod" class="form-label">
+                        Nilai COD (Rupiah)
+                    </label>
+
+                    <input type="number"
+                           name="nilai_cod"
+                           id="nilai_cod"
+                           class="form-control"
+                           min="1"
+                           step="1"
+                           placeholder="Masukkan nilai COD jika menggunakan COD">
+
+                    <small class="text-muted">
+                        Isi jika jenis pembayaran menggunakan COD.
+                    </small>
+                </div>
+
+                <hr>
+
+                {{-- TOMBOL --}}
+                <div class="d-flex flex-wrap gap-2 mt-4">
+
+                    <button type="button"
+                            class="btn btn-primary-custom"
+                            disabled>
+                        Simpan Paket
+                    </button>
+
+                    <a href="{{ route('admin.dashboard') }}"
+                       class="btn btn-outline-secondary">
+                        Kembali
+                    </a>
+
+                </div>
+
+                <small class="text-muted d-block mt-3">
+                    Penyimpanan paket akan diaktifkan setelah fitur validasi,
+                    nomor resi, API wilayah, dan perhitungan paket selesai dibuat.
+                </small>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+@endsection

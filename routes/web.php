@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\KurirController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\TarifController;
+use App\Http\Controllers\PaketController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -43,6 +44,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])
         ->name('pelanggan.destroy');
+
+    Route::get('/paket/tambah', [PaketController::class, 'create'])
+        ->name('paket.create');
 });
 
 // Manajer: hanya dapat melihat data pelanggan

@@ -23,7 +23,8 @@
                 Dashboard
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('admin.paket.create') }}"
+                class="sidebar-link {{ request()->routeIs('admin.paket.*') ? 'active' : '' }}">
                 <span class="menu-icon">＋</span>
                 Input Paket
             </a>
