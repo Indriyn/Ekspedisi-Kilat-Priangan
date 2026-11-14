@@ -8,33 +8,40 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// Login.
+// Halaman login.
 Route::get('/login', [LoginController::class, 'showLoginForm'])
     ->name('login');
 
+// Proses login.
 Route::post('/login', [LoginController::class, 'login'])
     ->middleware('throttle:5,1')
     ->name('login.process');
 
-// Halaman yang hanya dapat dibuka setelah login.
-Route::middleware('auth')->group(function () {
+// Halaman khusus Admin.
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
 
-    // Dashboard Admin.
-    Route::get('/admin/dashboard', function () {
-        abort_unless(auth()->user()->role === 'admin', 403);
+        Route::get('/dashboard', function () {
+            return view('dashboard.admin');
+        })->name('dashboard');
 
-        return view('dashboard.admin');
-    })->name('admin.dashboard');
+    });
 
-    // Dashboard Manajer.
-    Route::get('/manajer/dashboard', function () {
-        abort_unless(auth()->user()->role === 'manajer', 403);
+// Halaman khusus Manajer.
+Route::middleware(['auth', 'role:manajer'])
+    ->prefix('manajer')
+    ->name('manajer.')
+    ->group(function () {
 
-        return view('dashboard.manajer');
-    })->name('manajer.dashboard');
+        Route::get('/dashboard', function () {
+            return view('dashboard.manajer');
+        })->name('dashboard');
 
-    // Logout.
-    Route::post('/logout', [LoginController::class, 'logout'])
-        ->name('logout');
+    });
 
-});
+// Logout.
+Route::post('/logout', [LoginController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
