@@ -1,51 +1,98 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@extends('layouts.app')
 
-    <title>Dashboard Admin</title>
+@section('title', 'Dashboard Admin')
+@section('page-title', 'Dashboard Admin')
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-</head>
-<body class="bg-light">
+@section('content')
 
-<nav class="navbar navbar-dark bg-primary">
-    <div class="container">
-        <span class="navbar-brand">
-            Priangan Kilat Express
-        </span>
+<div class="page-heading">
 
-        <form action="{{ route('logout') }}" method="POST">
-            @csrf
-            <button type="submit" class="btn btn-light btn-sm">
-                Logout
-            </button>
-        </form>
+    <h4>Dashboard Admin</h4>
+
+    <p>
+        Selamat datang di Sistem Informasi Ekspedisi Kilat Priangan.
+    </p>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+
+            <div class="stat-title">Total Paket</div>
+
+            <h3 class="stat-number">—</h3>
+
+            <div class="stat-note">
+                Seluruh paket terdaftar
+            </div>
+
+        </div>
     </div>
-</nav>
 
-<div class="container py-5">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card accent-peach">
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
+            <div class="stat-title">Paket Diterima</div>
 
-            <h3>Dashboard Admin</h3>
+            <h3 class="stat-number">—</h3>
 
-            <p class="text-muted">
-                Selamat datang, {{ auth()->user()->name }}.
-            </p>
+            <div class="stat-note">
+                Menunggu proses selanjutnya
+            </div>
 
-            <p>
-                Kamu berhasil login sebagai Admin
-                Priangan Kilat Express.
-            </p>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card accent-magenta">
+
+            <div class="stat-title">Dalam Pengiriman</div>
+
+            <h3 class="stat-number">—</h3>
+
+            <div class="stat-note">
+                Paket berstatus Dikirim
+            </div>
+
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card accent-navy">
+
+            <div class="stat-title">Paket Terkirim</div>
+
+            <h3 class="stat-number">—</h3>
+
+            <div class="stat-note">
+                Paket berhasil diterima
+            </div>
 
         </div>
     </div>
 
 </div>
 
-</body>
-</html>
+<div class="content-card">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+        <div>
+            <h6>Kelola Pengiriman</h6>
+
+            <p class="mb-0">
+                Kelola data paket dan proses pengiriman melalui menu Admin.
+            </p>
+        </div>
+
+        <a href="#" class="btn-primary-custom">
+            + Input Paket
+        </a>
+
+    </div>
+
+</div>
+
+@endsection

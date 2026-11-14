@@ -1,51 +1,90 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@extends('layouts.app')
 
-    <title>Dashboard Manajer</title>
+@section('title', 'Dashboard Manajer')
+@section('page-title', 'Dashboard Manajer')
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-</head>
-<body class="bg-light">
+@section('content')
 
-<nav class="navbar navbar-dark bg-primary">
-    <div class="container">
-        <span class="navbar-brand">
-            Priangan Kilat Express
-        </span>
+<div class="page-heading">
 
-        <form action="{{ route('logout') }}" method="POST">
-            @csrf
-            <button type="submit" class="btn btn-light btn-sm">
-                Logout
-            </button>
-        </form>
+    <h4>Dashboard Manajer</h4>
+
+    <p>
+        Pantau informasi pengiriman dan kinerja ekspedisi.
+    </p>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+
+            <div class="stat-title">Total Pengiriman</div>
+
+            <h3 class="stat-number">—</h3>
+
+            <div class="stat-note">
+                Seluruh data pengiriman
+            </div>
+
+        </div>
     </div>
-</nav>
 
-<div class="container py-5">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card accent-peach">
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
+            <div class="stat-title">Paket Terkirim</div>
 
-            <h3>Dashboard Manajer</h3>
+            <h3 class="stat-number">—</h3>
 
-            <p class="text-muted">
-                Selamat datang, {{ auth()->user()->name }}.
-            </p>
+            <div class="stat-note">
+                Pengiriman berhasil
+            </div>
 
-            <p>
-                Kamu berhasil login sebagai Manajer
-                Priangan Kilat Express.
-            </p>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card accent-magenta">
+
+            <div class="stat-title">Total Pendapatan</div>
+
+            <h3 class="stat-number">—</h3>
+
+            <div class="stat-note">
+                Pendapatan pengiriman
+            </div>
+
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card accent-navy">
+
+            <div class="stat-title">COD Belum Disetor</div>
+
+            <h3 class="stat-number">—</h3>
+
+            <div class="stat-note">
+                Menunggu penyetoran
+            </div>
 
         </div>
     </div>
 
 </div>
 
-</body>
-</html>
+<div class="content-card">
+
+    <h6>Informasi Sistem</h6>
+
+    <p class="mb-0">
+        Gunakan menu di samping untuk mengelola tarif,
+        melihat laporan pengiriman, pendapatan zona,
+        dan rekap COD kurir.
+    </p>
+
+</div>
+
+@endsection

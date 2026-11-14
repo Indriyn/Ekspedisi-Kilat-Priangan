@@ -1,0 +1,118 @@
+<aside class="sidebar">
+
+    <div class="sidebar-brand">
+
+        <img src="{{ asset('images/logo.svg') }}" alt="Logo">
+
+        <div>
+            <h6>Priangan Kilat</h6>
+            <small>Express</small>
+        </div>
+
+    </div>
+
+    @if (auth()->user()->role === 'admin')
+
+        <div class="sidebar-label">MENU ADMIN</div>
+
+        <nav class="sidebar-menu">
+
+            <a href="{{ route('admin.dashboard') }}"
+               class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                <span class="menu-icon">⌂</span>
+                Dashboard
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">＋</span>
+                Input Paket
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">▤</span>
+                Data Pengiriman
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">♧</span>
+                Data Pelanggan
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">♙</span>
+                Data Kurir
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">⇄</span>
+                Penugasan Kurir
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">Rp</span>
+                Setoran COD
+            </a>
+
+        </nav>
+
+    @elseif (auth()->user()->role === 'manajer')
+
+        <div class="sidebar-label">MENU MANAJER</div>
+
+        <nav class="sidebar-menu">
+
+            <a href="{{ route('manajer.dashboard') }}"
+               class="sidebar-link {{ request()->routeIs('manajer.dashboard') ? 'active' : '' }}">
+                <span class="menu-icon">⌂</span>
+                Dashboard
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">₱</span>
+                Pengaturan Tarif
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">▤</span>
+                Laporan Pengiriman
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">▥</span>
+                Laporan Pendapatan Zona
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">Rp</span>
+                Rekap COD Kurir
+            </a>
+
+            <a href="#" class="sidebar-link">
+                <span class="menu-icon">♧</span>
+                Data Pelanggan
+            </a>
+
+        </nav>
+
+    @endif
+
+    <div class="sidebar-label">AKUN</div>
+
+    <nav class="sidebar-menu">
+
+        <form action="{{ route('logout') }}" method="POST">
+            @csrf
+
+            <button type="submit"
+                    class="sidebar-link w-100 text-start border-0"
+                    style="background: transparent;">
+
+                <span class="menu-icon">⇥</span>
+                Keluar
+
+            </button>
+        </form>
+
+    </nav>
+
+</aside>

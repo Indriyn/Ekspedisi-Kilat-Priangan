@@ -1,9 +1,449 @@
-@import 'tailwindcss';
+/* =====================================
+   1. WARNA DAN PENGATURAN GLOBAL
+===================================== */
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+:root {
+    --primary: #B83258;
+    --primary-dark: #982443;
+    --beige: #F3E7D8;
+    --cream: #FFF9F4;
+    --pink: #F4B5B9;
+    --peach: #F7D6BB;
+    --navy: #29354D;
+    --muted: #85818A;
+    --white: #FFFFFF;
+    --border: #EEE6E1;
+    --shadow: 0 5px 20px rgba(41, 53, 77, 0.06);
+}
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--navy);
+    background: var(--cream);
+}
+
+a {
+    text-decoration: none;
+}
+
+/* =====================================
+   2. LOGIN
+===================================== */
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    background: var(--cream);
+}
+
+.login-container {
+    width: 100%;
+    max-width: 850px;
+    min-height: 470px;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    background: var(--white);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.login-form-section {
+    padding: 45px 42px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.login-brand-section {
+    background: var(--primary);
+    color: var(--white);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px;
+}
+
+.login-brand-section img {
+    width: 90px;
+    height: 90px;
+    object-fit: contain;
+    margin-bottom: 18px;
+}
+
+.login-title {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.login-description {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 25px;
+}
+
+.login-label {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.login-input {
+    min-height: 43px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 13px;
+    font-size: 13px;
+}
+
+.login-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(184, 50, 88, 0.10);
+}
+
+.btn-login {
+    width: 100%;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.btn-login:hover {
+    background: var(--primary-dark);
+    color: var(--white);
+}
+
+/* =====================================
+   3. SIDEBAR
+===================================== */
+
+.sidebar {
+    width: 240px;
+    min-height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    background: var(--primary);
+    color: var(--white);
+    padding: 22px 16px;
+    transition: transform 0.25s ease;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 9px 23px;
+    border-bottom: 1px solid rgba(255,255,255,0.18);
+    margin-bottom: 20px;
+}
+
+.sidebar-brand img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.sidebar-brand h6 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.sidebar-brand small {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.sidebar-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    opacity: 0.7;
+    padding: 0 11px;
+    margin: 18px 0 9px;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: rgba(255,255,255,0.9);
+    font-size: 13px;
+    transition: 0.2s;
+}
+
+.sidebar-link:hover,
+.sidebar-link.active {
+    background: rgba(255,255,255,0.18);
+    color: var(--white);
+}
+
+.menu-icon {
+    width: 20px;
+    text-align: center;
+}
+
+/* =====================================
+   4. AREA DASHBOARD
+===================================== */
+
+.dashboard-wrapper {
+    min-height: 100vh;
+}
+
+.main-content {
+    margin-left: 240px;
+    min-height: 100vh;
+}
+
+.topbar {
+    min-height: 72px;
+    background: var(--beige);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 28px;
+}
+
+.topbar-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.topbar-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.content-area {
+    padding: 27px 28px;
+}
+
+.page-heading {
+    margin-bottom: 23px;
+}
+
+.page-heading h4 {
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.page-heading p {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0;
+}
+
+/* =====================================
+   5. KARTU STATISTIK
+===================================== */
+
+.stat-card {
+    position: relative;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    height: 100%;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--pink);
+}
+
+.stat-card.accent-peach::before {
+    background: var(--peach);
+}
+
+.stat-card.accent-magenta::before {
+    background: var(--primary);
+}
+
+.stat-card.accent-navy::before {
+    background: var(--navy);
+}
+
+.stat-title {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 9px;
+}
+
+.stat-number {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--navy);
+}
+
+.stat-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+/* =====================================
+   6. KARTU KONTEN
+===================================== */
+
+.content-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+}
+
+.content-card h6 {
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+.content-card p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* =====================================
+   7. TOMBOL
+===================================== */
+
+.btn-primary-custom {
+    display: inline-block;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.btn-primary-custom:hover {
+    background: var(--primary-dark);
+    color: var(--white);
+}
+
+/* =====================================
+   8. RESPONSIVE
+===================================== */
+
+.sidebar-toggle {
+    display: none;
+    background: transparent;
+    border: none;
+    color: var(--navy);
+    font-size: 22px;
+}
+
+@media (max-width: 991px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+
+    .sidebar.show {
+        transform: translateX(0);
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .sidebar-toggle {
+        display: inline-block;
+    }
+
+    .topbar {
+        padding: 12px 18px;
+    }
+
+    .content-area {
+        padding: 22px 18px;
+    }
+}
+
+@media (max-width: 650px) {
+    .login-container {
+        max-width: 420px;
+        min-height: auto;
+        grid-template-columns: 1fr;
+    }
+
+    .login-form-section {
+        padding: 32px 24px;
+    }
+
+    .login-brand-section {
+        padding: 23px;
+    }
+
+    .login-brand-section img {
+        width: 65px;
+        height: 65px;
+        margin-bottom: 10px;
+    }
+
+    .login-title {
+        font-size: 23px;
+    }
+
+    .topbar-user .user-name {
+        display: none;
+    }
+
+    .stat-number {
+        font-size: 23px;
+    }
 }

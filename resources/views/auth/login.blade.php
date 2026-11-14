@@ -1,76 +1,37 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@extends('layouts.guest')
 
-    <title>Login - Priangan Kilat Express</title>
+@section('title', 'Login')
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
+@section('content')
 
-    <style>
-        body {
-            background: #f3f6fa;
-            min-height: 100vh;
-        }
+<div class="login-page">
 
-        .login-card {
-            max-width: 420px;
-            width: 100%;
-            border: none;
-            border-radius: 16px;
-        }
+    <div class="login-container">
 
-        .brand-title {
-            color: #174a7e;
-            font-weight: 700;
-        }
+        <div class="login-form-section">
 
-        .btn-login {
-            background: #174a7e;
-            color: white;
-        }
+            <div class="mb-4">
+                <h2 class="login-title">
+                    Selamat Datang!
+                </h2>
 
-        .btn-login:hover {
-            background: #10375e;
-            color: white;
-        }
-    </style>
-</head>
-<body>
-
-<div class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-
-    <div class="card login-card shadow-sm">
-        <div class="card-body p-4 p-md-5">
-
-            <div class="text-center mb-4">
-                <h3 class="brand-title">Priangan Kilat Express</h3>
-                <p class="text-muted mb-0">
-                    Sistem Informasi Ekspedisi Kilat
+                <p class="login-description">
+                    Silakan masuk untuk mengakses sistem ekspedisi.
                 </p>
             </div>
 
-            <h5 class="text-center mb-4">Login</h5>
-
-            @if (session('success'))
-                <div class="alert alert-success">
-                    {{ session('success') }}
-                </div>
-            @endif
-
             @if ($errors->any())
-                <div class="alert alert-danger">
+                <div class="alert alert-danger py-2 small">
                     {{ $errors->first() }}
                 </div>
             @endif
 
             <form action="{{ route('login.process') }}" method="POST">
+
                 @csrf
 
                 <div class="mb-3">
-                    <label for="username" class="form-label">
+                    <label for="username" class="login-label">
                         Username
                     </label>
 
@@ -78,7 +39,7 @@
                         type="text"
                         name="username"
                         id="username"
-                        class="form-control"
+                        class="form-control login-input"
                         placeholder="Masukkan username"
                         value="{{ old('username') }}"
                         required
@@ -87,7 +48,7 @@
                 </div>
 
                 <div class="mb-4">
-                    <label for="password" class="form-label">
+                    <label for="password" class="login-label">
                         Password
                     </label>
 
@@ -95,25 +56,39 @@
                         type="password"
                         name="password"
                         id="password"
-                        class="form-control"
+                        class="form-control login-input"
                         placeholder="Masukkan password"
                         required
                     >
                 </div>
 
-                <button type="submit" class="btn btn-login w-100">
-                    Masuk
+                <button type="submit" class="btn-login">
+                    Masuk ke Sistem
                 </button>
+
             </form>
 
-            <p class="text-center text-muted small mt-4 mb-0">
-                &copy; {{ date('Y') }} Priangan Kilat Express
+        </div>
+
+        <div class="login-brand-section">
+
+            <img
+                src="{{ asset('images/logo.svg') }}"
+                alt="Logo Priangan Kilat Express"
+            >
+
+            <h3 class="fw-bold mb-2">
+                Priangan Kilat Express
+            </h3>
+
+            <p class="small mb-0">
+                Sistem Informasi Ekspedisi Kilat Priangan
             </p>
 
         </div>
+
     </div>
 
 </div>
 
-</body>
-</html>
+@endsection
