@@ -33,7 +33,8 @@
                 Data Pengiriman
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('admin.pelanggan.index') }}"
+                class="sidebar-link {{ request()->routeIs('admin.pelanggan.*') ? 'active' : '' }}">
                 <span class="menu-icon">♧</span>
                 Data Pelanggan
             </a>
@@ -87,7 +88,8 @@
                 Rekap COD Kurir
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('manajer.pelanggan.index') }}"
+                class="sidebar-link {{ request()->routeIs('manajer.pelanggan.*') ? 'active' : '' }}">
                 <span class="menu-icon">♧</span>
                 Data Pelanggan
             </a>
