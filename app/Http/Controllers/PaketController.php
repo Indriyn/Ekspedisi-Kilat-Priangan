@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pelanggan;
 use App\Models\Zona;
+use App\Services\PaketCalculationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Http;
@@ -19,9 +20,12 @@ class PaketController extends Controller
         return view('paket.create', compact('pelanggan'));
     }
 
-    // Memeriksa data paket sebelum diproses lebih lanjut.
-    public function validateInput(Request $request)
-    {
+    
+    // Memeriksa data paket dan menghitung ongkir serta COD.
+    public function validateInput(
+        Request $request,
+        PaketCalculationService $calculator
+    ) {
         $validated = $request->validate([
             'zona_id' => [
                 'required',
@@ -125,13 +129,18 @@ class PaketController extends Controller
             'nilai_cod.min' => 'Nilai COD minimal Rp1.',
         ]);
 
-        // Memastikan zona yang dipilih tersedia di database.
+        // Memastikan zona tersedia di database.
         $zona = Zona::findOrFail($validated['zona_id']);
 
+        // Menghitung ongkir dan COD.
+        $hasilPerhitungan = $calculator->hitung($validated);
+
+        // Kembali ke form dengan hasil perhitungan.
         return redirect()
             ->route('admin.paket.create')
             ->withInput()
-            ->with('success_validasi', 'Data paket berhasil melewati validasi.');
+            ->with('hasil_perhitungan', $hasilPerhitungan)
+            ->with('success_validasi', 'Data paket berhasil divalidasi dan dihitung.');
     }
 
     // Memeriksa zona kota tujuan melalui API perusahaan.

@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Input Paket')
@@ -18,12 +19,14 @@
         Lengkapi data pengirim, penerima, dan informasi paket dengan benar.
     </div>
 
+    {{-- Pesan sukses --}}
     @if (session('success_validasi'))
         <div class="alert alert-success">
             {{ session('success_validasi') }}
         </div>
     @endif
 
+    {{-- Pesan kesalahan --}}
     @if ($errors->any())
         <div class="alert alert-danger">
             <strong>Data paket belum valid.</strong>
@@ -40,8 +43,9 @@
         <div class="card-body p-4">
 
             <form action="{{ route('admin.paket.validasi') }}"
-                method="POST">
-            @csrf
+                  method="POST">
+
+                @csrf
 
                 {{-- DATA PENGIRIM --}}
                 <h5 class="fw-bold mb-3">Data Pengirim</h5>
@@ -83,6 +87,7 @@
 
                 <div class="row g-3 mb-4">
 
+                    {{-- Nama penerima --}}
                     <div class="col-md-6">
                         <label for="nama_penerima" class="form-label">
                             Nama Penerima
@@ -102,6 +107,7 @@
                         @enderror
                     </div>
 
+                    {{-- Telepon penerima --}}
                     <div class="col-md-6">
                         <label for="no_telepon_penerima" class="form-label">
                             Nomor Telepon Penerima
@@ -123,19 +129,20 @@
                         @enderror
                     </div>
 
+                    {{-- Kota tujuan --}}
                     <div class="col-md-6">
                         <label for="kota_tujuan" class="form-label">
                             Kota Tujuan
                         </label>
 
                         <input type="text"
-                            name="kota_tujuan"
-                            id="kota_tujuan"
-                            class="form-control"
-                            value="{{ old('kota_tujuan') }}"
-                            maxlength="100"
-                            placeholder="Contoh: Bandung"
-                            required>
+                               name="kota_tujuan"
+                               id="kota_tujuan"
+                               class="form-control"
+                               value="{{ old('kota_tujuan') }}"
+                               maxlength="100"
+                               placeholder="Contoh: Bandung"
+                               required>
 
                         @error('kota_tujuan')
                             <small class="text-danger">{{ $message }}</small>
@@ -146,10 +153,9 @@
                                 class="btn btn-primary-custom mt-2">
                             Cek Zona
                         </button>
-
-                        <div id="pesan-zona" class="mt-2"></div>
                     </div>
 
+                    {{-- Zona pengiriman --}}
                     <div class="col-md-6">
                         <label for="zona_id" class="form-label">
                             Zona Pengiriman
@@ -159,27 +165,43 @@
                                 class="form-select"
                                 disabled>
 
-                            <option value="">-- Cek zona terlebih dahulu --</option>
+                            @if (session('hasil_perhitungan'))
+                                <option value="{{ session('hasil_perhitungan.zona_id') }}"
+                                        selected>
+                                    Zona yang telah diperiksa
+                                </option>
+                            @else
+                                <option value="">
+                                    -- Cek zona terlebih dahulu --
+                                </option>
+                            @endif
 
                         </select>
 
                         <input type="hidden"
-                            name="zona_id"
-                            id="zona_id_hidden"
-                            value="{{ old('zona_id') }}">
+                               name="zona_id"
+                               id="zona_id_hidden"
+                               value="{{ old('zona_id') }}">
 
                         <input type="hidden"
-                            name="zona_manual"
-                            id="zona_manual"
-                            value="{{ old('zona_manual', '0') }}">
-                        
-                        <div id="pesan-zona"></div>
+                               name="zona_manual"
+                               id="zona_manual"
+                               value="{{ old('zona_manual', '0') }}">
+
+                        <div id="pesan-zona" class="mt-2"></div>
 
                         <small class="text-muted" id="keterangan-zona">
                             Zona akan ditentukan berdasarkan kota tujuan.
                         </small>
+
+                        @error('zona_id')
+                            <small class="text-danger d-block">
+                                {{ $message }}
+                            </small>
+                        @enderror
                     </div>
 
+                    {{-- Alamat tujuan --}}
                     <div class="col-md-6">
                         <label for="alamat_tujuan" class="form-label">
                             Alamat Tujuan
@@ -207,6 +229,7 @@
 
                 <div class="row g-3 mb-4">
 
+                    {{-- Berat aktual --}}
                     <div class="col-md-6">
                         <label for="berat_aktual" class="form-label">
                             Berat Paket (Kg)
@@ -231,6 +254,7 @@
                         </small>
                     </div>
 
+                    {{-- Jenis layanan --}}
                     <div class="col-md-6">
                         <label for="jenis_layanan" class="form-label">
                             Jenis Layanan
@@ -242,8 +266,16 @@
                                 required>
 
                             <option value="">-- Pilih Layanan --</option>
-                            <option value="Reguler" {{ old('jenis_layanan') == 'Reguler' ? 'selected' : '' }}>Reguler</option>
-                            <option value="Express" {{ old('jenis_layanan') == 'Express' ? 'selected' : '' }}>Express</option>
+
+                            <option value="Reguler"
+                                {{ old('jenis_layanan') == 'Reguler' ? 'selected' : '' }}>
+                                Reguler
+                            </option>
+
+                            <option value="Express"
+                                {{ old('jenis_layanan') == 'Express' ? 'selected' : '' }}>
+                                Express
+                            </option>
 
                         </select>
 
@@ -256,9 +288,10 @@
 
                 <hr>
 
-                {{-- PEMBAYARAN --}}
+                {{-- INFORMASI PEMBAYARAN --}}
                 <h5 class="fw-bold mb-3 mt-4">Informasi Pembayaran</h5>
 
+                {{-- Jenis pembayaran --}}
                 <div class="mb-3">
                     <label for="is_cod" class="form-label">
                         Jenis Pembayaran
@@ -269,16 +302,24 @@
                             class="form-select"
                             required>
 
-                        <option value="0" {{ old('is_cod', '0') == '0' ? 'selected' : '' }}>Non-COD</option>
-                        <option value="1" {{ old('is_cod') == '1' ? 'selected' : '' }}>COD</option>
+                        <option value="0"
+                            {{ old('is_cod', '0') == '0' ? 'selected' : '' }}>
+                            Non-COD
+                        </option>
+
+                        <option value="1"
+                            {{ old('is_cod') == '1' ? 'selected' : '' }}>
+                            COD
+                        </option>
 
                     </select>
 
                     @error('is_cod')
-                            <small class="text-danger">{{ $message }}</small>
-                        @enderror
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
                 </div>
 
+                {{-- Nilai COD --}}
                 <div class="mb-4">
                     <label for="nilai_cod" class="form-label">
                         Nilai COD (Rupiah)
@@ -302,13 +343,102 @@
                     </small>
                 </div>
 
+                {{-- HASIL PERHITUNGAN --}}
+                @if (session('hasil_perhitungan'))
+
+                    @php
+                        $hasil = session('hasil_perhitungan');
+                    @endphp
+
+                    <hr>
+
+                    <div class="card mt-4 mb-4">
+                        <div class="card-header">
+                            <strong>Rincian Perhitungan Paket</strong>
+                        </div>
+
+                        <div class="card-body">
+
+                            <table class="table table-bordered mb-3">
+                                <tbody>
+
+                                    <tr>
+                                        <th>Berat Aktual</th>
+                                        <td>
+                                            {{ number_format($hasil['berat_aktual'], 2, ',', '.') }} kg
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Berat Tagih</th>
+                                        <td>
+                                            {{ $hasil['berat_tagih'] }} kg
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Tarif per Kg</th>
+                                        <td>
+                                            Rp{{ number_format($hasil['tarif_per_kg'], 0, ',', '.') }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Jenis Layanan</th>
+                                        <td>
+                                            {{ $hasil['jenis_layanan'] }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Ongkir</th>
+                                        <td>
+                                            Rp{{ number_format($hasil['ongkir'], 0, ',', '.') }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Nilai COD</th>
+                                        <td>
+                                            Rp{{ number_format($hasil['nilai_cod'], 0, ',', '.') }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Biaya COD</th>
+                                        <td>
+                                            Rp{{ number_format($hasil['biaya_cod'], 0, ',', '.') }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Total Biaya Pengiriman</th>
+                                        <td>
+                                            <strong>
+                                                Rp{{ number_format($hasil['total_biaya'], 0, ',', '.') }}
+                                            </strong>
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+                            </table>
+
+                            <small class="text-muted">
+                                Biaya COD dibebankan kepada pengirim.
+                            </small>
+
+                        </div>
+                    </div>
+
+                @endif
+
                 <hr>
 
                 {{-- TOMBOL --}}
                 <div class="d-flex flex-wrap gap-2 mt-4">
 
                     <button type="submit" class="btn btn-primary-custom">
-                        Validasi Data Paket
+                        Hitung Ongkir dan COD
                     </button>
 
                     <a href="{{ route('admin.dashboard') }}"
@@ -319,8 +449,7 @@
                 </div>
 
                 <small class="text-muted d-block mt-3">
-                    Penyimpanan paket akan diaktifkan setelah fitur validasi,
-                    nomor resi, API wilayah, dan perhitungan paket selesai dibuat.
+                    Hasil perhitungan belum disimpan. Penyimpanan paket akan dilakukan pada fitur berikutnya.
                 </small>
 
             </form>
