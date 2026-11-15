@@ -129,17 +129,55 @@
                         </label>
 
                         <input type="text"
-                               name="kota_tujuan"
-                               id="kota_tujuan"
-                               class="form-control"
-                               value="{{ old('kota_tujuan') }}"
-                                maxlength="100"
-                               placeholder="Contoh: Bandung"
-                               required>
+                            name="kota_tujuan"
+                            id="kota_tujuan"
+                            class="form-control"
+                            value="{{ old('kota_tujuan') }}"
+                            maxlength="100"
+                            placeholder="Contoh: Bandung"
+                            required>
 
                         @error('kota_tujuan')
                             <small class="text-danger">{{ $message }}</small>
                         @enderror
+
+                        <button type="button"
+                                id="btn-cek-zona"
+                                class="btn btn-primary-custom mt-2">
+                            Cek Zona
+                        </button>
+
+                        <div id="pesan-zona" class="mt-2"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="zona_id" class="form-label">
+                            Zona Pengiriman
+                        </label>
+
+                        <select id="zona_id"
+                                class="form-select"
+                                disabled>
+
+                            <option value="">-- Cek zona terlebih dahulu --</option>
+
+                        </select>
+
+                        <input type="hidden"
+                            name="zona_id"
+                            id="zona_id_hidden"
+                            value="{{ old('zona_id') }}">
+
+                        <input type="hidden"
+                            name="zona_manual"
+                            id="zona_manual"
+                            value="{{ old('zona_manual', '0') }}">
+                        
+                        <div id="pesan-zona"></div>
+
+                        <small class="text-muted" id="keterangan-zona">
+                            Zona akan ditentukan berdasarkan kota tujuan.
+                        </small>
                     </div>
 
                     <div class="col-md-6">

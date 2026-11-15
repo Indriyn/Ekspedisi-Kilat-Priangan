@@ -50,6 +50,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::post('/paket/validasi', [PaketController::class, 'validateInput'])
         ->name('paket.validasi');
+
+    Route::post('/paket/cek-zona', [PaketController::class, 'cekZona'])
+        ->name('paket.cek-zona');
 });
 
 // Manajer: hanya dapat melihat data pelanggan

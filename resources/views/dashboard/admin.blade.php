@@ -87,7 +87,7 @@
             </p>
         </div>
 
-        <a href="#" class="btn-primary-custom">
+        <a href="{{ route('admin.paket.create') }}" class="btn-primary-custom">
             + Input Paket
         </a>
 

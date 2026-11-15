@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pelanggan;
+use App\Models\Zona;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class PaketController extends Controller
 {
@@ -20,6 +23,16 @@ class PaketController extends Controller
     public function validateInput(Request $request)
     {
         $validated = $request->validate([
+            'zona_id' => [
+                'required',
+                'exists:zona,id',
+            ],
+
+            'zona_manual' => [
+                'required',
+                'in:0,1',
+            ],
+
             'pelanggan_id' => [
                 'required',
                 'integer',
@@ -74,6 +87,12 @@ class PaketController extends Controller
                 'min:1',
             ],
         ], [
+            'zona_id.required' => 'Zona pengiriman wajib diperiksa dan dipilih terlebih dahulu.',
+            'zona_id.exists' => 'Zona pengiriman tidak ditemukan.',
+
+            'zona_manual.required' => 'Status zona manual wajib ditentukan.',
+            'zona_manual.in' => 'Status zona manual tidak valid.',
+
             'pelanggan_id.required' => 'Nama pengirim wajib dipilih.',
             'pelanggan_id.exists' => 'Data pelanggan tidak ditemukan.',
 
@@ -101,14 +120,172 @@ class PaketController extends Controller
             'is_cod.in' => 'Jenis pembayaran tidak valid.',
 
             'nilai_cod.required_if' => 'Nilai COD wajib diisi jika menggunakan COD.',
+            'nilai_cod.prohibited_unless' => 'Nilai COD hanya boleh diisi jika menggunakan COD.',
             'nilai_cod.integer' => 'Nilai COD harus berupa angka bulat.',
             'nilai_cod.min' => 'Nilai COD minimal Rp1.',
         ]);
 
+        // Memastikan zona yang dipilih tersedia di database.
+        $zona = Zona::findOrFail($validated['zona_id']);
 
         return redirect()
             ->route('admin.paket.create')
             ->withInput()
             ->with('success_validasi', 'Data paket berhasil melewati validasi.');
+    }
+
+    // Memeriksa zona kota tujuan melalui API perusahaan.
+    public function cekZona(Request $request)
+    {
+        $validated = $request->validate([
+            'kota_tujuan' => [
+                'required',
+                'string',
+                'max:100',
+            ],
+        ], [
+            'kota_tujuan.required' => 'Kota tujuan wajib diisi.',
+            'kota_tujuan.max' => 'Kota tujuan maksimal 100 karakter.',
+        ]);
+
+        $kota = trim($validated['kota_tujuan']);
+
+        // Mengambil konfigurasi API dari services.php.
+        $url = rtrim(config('services.ekspedisi.url') ?? '', '/');
+        $apiKey = config('services.ekspedisi.api_key');
+
+        // Jika konfigurasi tidak tersedia, gunakan zona manual.
+        if (!$url || !$apiKey) {
+            return $this->zonaManual(
+                'Konfigurasi API tidak tersedia. Silakan pilih zona secara manual.'
+            );
+        }
+
+        try {
+            // Laravel menghubungi API perusahaan.
+            $response = Http::acceptJson()
+                ->withHeaders([
+                    'X-API-Key' => $apiKey,
+                ])
+                ->connectTimeout(5)
+                ->timeout(10)
+                ->get($url . '/wilayah', [
+                    'kota' => $kota,
+                ]);
+
+            // API key salah atau layanan mengalami masalah.
+            if (
+                $response->status() === 401 ||
+                $response->serverError()
+            ) {
+                return $this->zonaManual(
+                    'Layanan wilayah tidak tersedia. Silakan pilih zona secara manual.'
+                );
+            }
+
+            // Kota kosong atau permintaan tidak valid.
+            if ($response->status() === 400) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Permintaan tidak valid. Periksa kota tujuan.',
+                ], 422);
+            }
+
+            // Status selain 200 dianggap layanan tidak tersedia.
+            if (!$response->successful()) {
+                return $this->zonaManual(
+                    'Layanan wilayah tidak dapat digunakan. Silakan pilih zona secara manual.'
+                );
+            }
+
+            $data = $response->json();
+
+            // Jika respons tidak memiliki zona atau zona bernilai null.
+            if (
+                !is_array($data) ||
+                !isset($data['zona']) ||
+                $data['zona'] === null
+            ) {
+                return $this->zonaManual(
+                    'Kota tidak ditemukan oleh layanan wilayah. Silakan pilih zona secara manual.'
+                );
+            }
+
+            // Memastikan zona yang diterima berupa nomor 1 sampai 3.
+            $nomorZona = filter_var(
+                $data['zona'],
+                FILTER_VALIDATE_INT
+            );
+
+            if (
+                $nomorZona === false ||
+                !in_array($nomorZona, [1, 2, 3], true)
+            ) {
+                return $this->zonaManual(
+                    'Zona dari layanan tidak valid. Silakan pilih zona secara manual.'
+                );
+            }
+
+            // Mencari zona yang sesuai di database lokal.
+            $zona = Zona::where('nama_zona', 'Zona ' . $nomorZona)
+                ->first();
+
+            if (!$zona) {
+                return $this->zonaManual(
+                    'Data zona belum tersedia di database. Silakan pilih zona secara manual.'
+                );
+            }
+
+            // Jika API berhasil menemukan zona.
+            return response()->json([
+                'success' => true,
+                'zona_id' => $zona->id,
+                'nama_zona' => $zona->nama_zona,
+                'keterangan' => $zona->keterangan,
+                'zona_manual' => false,
+                'message' => 'Zona berhasil ditemukan melalui layanan wilayah.',
+            ]);
+
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+
+            Log::warning('Koneksi API wilayah gagal.', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return $this->zonaManual(
+                'Layanan wilayah tidak dapat dihubungi. Silakan pilih zona secara manual.'
+            );
+
+        } catch (\Throwable $e) {
+
+            Log::error('Terjadi kesalahan saat memeriksa zona wilayah.', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return $this->zonaManual(
+                'Terjadi kendala pada layanan wilayah. Silakan pilih zona secara manual.'
+            );
+        }
+    }
+
+    // Respons ketika Admin harus menentukan zona secara manual.
+    private function zonaManual(string $pesan)
+    {
+        $zona = Zona::oldest('id')->get();
+
+        return response()->json([
+            'success' => true,
+            'zona_manual' => true,
+            'zona_id' => null,
+            'nama_zona' => null,
+            'message' => $pesan,
+            'pilihan_zona' => $zona->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'nama_zona' => $item->nama_zona,
+                    'keterangan' => $item->keterangan,
+                ];
+            })->values(),
+        ]);
     }
 }
