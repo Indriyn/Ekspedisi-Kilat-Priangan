@@ -85,6 +85,60 @@
         </div>
     </div>
 
+
+    {{-- FORM PERUBAHAN STATUS PAKET --}}
+    @if (in_array($paket->status_paket, ['Diterima', 'Transit']))
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <strong>Pengelolaan Status Paket</strong>
+            </div>
+
+            <div class="card-body">
+                <form action="{{ route('admin.paket.update-status', $paket->id) }}"
+                    method="POST">
+                    @csrf
+                    @method('PATCH')
+
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">
+                                Status Selanjutnya
+                            </label>
+
+                            @if ($paket->status_paket === 'Diterima')
+                                <input type="hidden" name="status_paket" value="Transit">
+                                <input type="text" class="form-control" value="Transit" readonly>
+                            @elseif ($paket->status_paket === 'Transit')
+                                <input type="hidden" name="status_paket" value="Dikirim">
+                                <input type="text" class="form-control" value="Dikirim" readonly>
+                            @endif
+                        </div>
+
+                        <div class="col-md-7">
+                            <label for="catatan" class="form-label fw-semibold">
+                                Catatan <span class="text-muted fw-normal">(Opsional)</span>
+                            </label>
+
+                            <input type="text"
+                                name="catatan"
+                                id="catatan"
+                                class="form-control"
+                                maxlength="500"
+                                placeholder="Masukkan catatan perubahan status">
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary-custom">
+                                Simpan Perubahan Status
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+
     {{-- INFORMASI PENGIRIM DAN PENERIMA --}}
     <div class="row g-4 mb-4">
 

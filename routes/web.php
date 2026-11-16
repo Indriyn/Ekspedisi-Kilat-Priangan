@@ -61,6 +61,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Detail paket.
     Route::get('/paket/{paket}', [PaketController::class, 'show'])
         ->name('paket.show');
+    
+    Route::patch('/paket/{paket}/status', [PaketController::class, 'updateStatus'])
+        ->name('paket.update-status');
 });
 
 // Manajer: hanya dapat melihat data pelanggan

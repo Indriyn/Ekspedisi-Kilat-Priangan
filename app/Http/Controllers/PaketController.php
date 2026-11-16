@@ -17,6 +17,81 @@ use Illuminate\Support\Facades\Log;
 
 class PaketController extends Controller
 {
+    // Mengubah status paket sesuai urutan pengiriman.
+    public function updateStatus(Request $request, Paket $paket)
+    {
+        $validated = $request->validate([
+            'status_paket' => [
+                'required',
+                Rule::in(['Transit', 'Dikirim']),
+            ],
+            'catatan' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
+        ], [
+            'status_paket.required' => 'Status paket wajib dipilih.',
+            'status_paket.in' => 'Status paket yang dipilih tidak valid.',
+            'catatan.max' => 'Catatan maksimal 500 karakter.',
+        ]);
+
+        $statusSekarang = $paket->status_paket;
+        $statusTujuan = $validated['status_paket'];
+
+        // Memastikan perubahan status sesuai urutan.
+        $alurStatus = [
+            'Diterima' => 'Transit',
+            'Transit' => 'Dikirim',
+        ];
+
+        if (
+            !isset($alurStatus[$statusSekarang]) ||
+            $alurStatus[$statusSekarang] !== $statusTujuan
+        ) {
+            return back()->withErrors([
+                'status_paket' => 'Perubahan status tidak sesuai dengan alur pengiriman.',
+            ]);
+        }
+
+        // Paket hanya boleh berstatus Dikirim jika sudah memiliki
+        // penugasan kurir yang masih aktif.
+        if ($statusTujuan === 'Dikirim') {
+            $penugasanAktif = $paket->penugasan()
+                ->whereNull('tanggal_selesai')
+                ->whereHas('kurir.user', function ($query) {
+                    $query->where('is_active', true);
+                })
+                ->exists();
+
+            if (!$penugasanAktif) {
+                return back()->withErrors([
+                    'status_paket' => 'Paket belum memiliki penugasan kurir aktif. Silakan tugaskan kurir terlebih dahulu.',
+                ]);
+            }
+        }
+
+        // Simpan status paket dan riwayat dalam satu transaksi.
+        DB::transaction(function () use ($paket, $statusTujuan, $validated) {
+            $paket->update([
+                'status_paket' => $statusTujuan,
+            ]);
+
+            RiwayatStatus::create([
+                'paket_id' => $paket->id,
+                'actor_user_id' => Auth::id(),
+                'status' => $statusTujuan,
+                'catatan' => $validated['catatan']
+                    ?? 'Status paket diubah menjadi ' . $statusTujuan . ' oleh Admin.',
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.paket.show', $paket->id)
+            ->with('success', 'Status paket berhasil diubah menjadi ' . $statusTujuan . '.');
+    }
+
     // Menampilkan daftar seluruh paket.
     public function index(Request $request)
     {
