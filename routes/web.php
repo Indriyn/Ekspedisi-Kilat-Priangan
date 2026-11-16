@@ -53,6 +53,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::post('/paket/cek-zona', [PaketController::class, 'cekZona'])
         ->name('paket.cek-zona');
+
+    // Daftar seluruh paket.
+    Route::get('/paket', [PaketController::class, 'index'])
+        ->name('paket.index');
+
+    // Detail paket.
+    Route::get('/paket/{paket}', [PaketController::class, 'show'])
+        ->name('paket.show');
 });
 
 // Manajer: hanya dapat melihat data pelanggan

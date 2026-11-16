@@ -29,7 +29,8 @@
                 Input Paket
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('admin.paket.index') }}"
+                class="sidebar-link {{ request()->routeIs('admin.paket.index', 'admin.paket.show') ? 'active' : '' }}">
                 <span class="menu-icon">▤</span>
                 Data Pengiriman
             </a>

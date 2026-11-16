@@ -1,0 +1,300 @@
+@extends('layouts.app')
+
+@section('content')
+
+<div class="container-fluid">
+
+    {{-- JUDUL HALAMAN --}}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h4 class="fw-bold mb-1">Detail Paket</h4>
+            <p class="text-muted mb-0">
+                Informasi lengkap paket pengiriman.
+            </p>
+        </div>
+
+        <a href="{{ route('admin.paket.index') }}"
+           class="btn btn-outline-secondary">
+            Kembali
+        </a>
+
+    </div>
+
+    {{-- INFORMASI UTAMA --}}
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white">
+            <strong>Informasi Pengiriman</strong>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <small class="text-muted">Nomor Resi</small>
+                    <div class="fw-semibold">
+                        {{ $paket->nomor_resi }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Status Paket</small>
+                    <div class="fw-semibold">
+                        {{ $paket->status_paket }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Tanggal Masuk</small>
+                    <div>
+                        {{ \Carbon\Carbon::parse($paket->tanggal_masuk)->format('d-m-Y') }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Jenis Layanan</small>
+                    <div>
+                        {{ $paket->jenis_layanan }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Kota Tujuan</small>
+                    <div>
+                        {{ $paket->kota_tujuan }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Zona Pengiriman</small>
+                    <div>
+                        {{ $paket->zona->nama_zona ?? 'Zona tidak tersedia' }}
+
+                        @if ($paket->zona_manual)
+                            <span class="badge bg-warning text-dark">
+                                Zona Manual
+                            </span>
+                        @endif
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    {{-- INFORMASI PENGIRIM DAN PENERIMA --}}
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-6">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-header bg-white">
+                    <strong>Data Pengirim</strong>
+                </div>
+
+                <div class="card-body">
+
+                    <p class="mb-2">
+                        <small class="text-muted">Nama Pengirim</small><br>
+                        {{ $paket->pelanggan->nama_pelanggan ?? '-' }}
+                    </p>
+
+                    <p class="mb-2">
+                        <small class="text-muted">Nomor Telepon</small><br>
+                        {{ $paket->pelanggan->no_telepon ?? '-' }}
+                    </p>
+
+                    <p class="mb-0">
+                        <small class="text-muted">Alamat</small><br>
+                        {{ $paket->pelanggan->alamat ?? '-' }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-header bg-white">
+                    <strong>Data Penerima</strong>
+                </div>
+
+                <div class="card-body">
+
+                    <p class="mb-2">
+                        <small class="text-muted">Nama Penerima</small><br>
+                        {{ $paket->nama_penerima }}
+                    </p>
+
+                    <p class="mb-2">
+                        <small class="text-muted">Nomor Telepon</small><br>
+                        {{ $paket->no_telepon_penerima }}
+                    </p>
+
+                    <p class="mb-0">
+                        <small class="text-muted">Alamat Tujuan</small><br>
+                        {{ $paket->alamat_tujuan }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {{-- RINCIAN BIAYA --}}
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white">
+            <strong>Rincian Paket dan Biaya</strong>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <small class="text-muted">Berat Aktual</small>
+                    <div>{{ number_format($paket->berat_aktual, 2, ',', '.') }} kg</div>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Berat Tagih</small>
+                    <div>{{ $paket->berat_tagih }} kg</div>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Tarif per Kg</small>
+                    <div>
+                        Rp{{ number_format($paket->tarif_per_kg_snapshot, 0, ',', '.') }}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Ongkir</small>
+                    <div>
+                        Rp{{ number_format($paket->ongkir, 0, ',', '.') }}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Nilai COD</small>
+                    <div>
+                        Rp{{ number_format($paket->nilai_cod, 0, ',', '.') }}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Biaya COD</small>
+                    <div>
+                        Rp{{ number_format($paket->biaya_cod, 0, ',', '.') }}
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    {{-- RIWAYAT STATUS --}}
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white">
+            <strong>Riwayat Status Paket</strong>
+        </div>
+
+        <div class="card-body">
+
+            @forelse ($paket->riwayatStatus as $riwayat)
+
+                <div class="border-start border-3 ps-3 pb-3 mb-3">
+
+                    <strong>{{ $riwayat->status }}</strong>
+
+                    <div class="text-muted small">
+                        {{ $riwayat->created_at
+                            ? $riwayat->created_at->format('d-m-Y H:i')
+                            : '-' }}
+                    </div>
+
+                    @if ($riwayat->catatan)
+                        <div class="mt-1">
+                            {{ $riwayat->catatan }}
+                        </div>
+                    @endif
+
+                </div>
+
+            @empty
+
+                <p class="text-muted mb-0">
+                    Belum ada riwayat status paket.
+                </p>
+
+            @endforelse
+
+        </div>
+    </div>
+
+    {{-- INFORMASI PENUGASAN --}}
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white">
+            <strong>Riwayat Penugasan Kurir</strong>
+        </div>
+
+        <div class="card-body">
+
+            @forelse ($paket->penugasan as $penugasan)
+
+                <div class="border-bottom pb-3 mb-3">
+
+                    <strong>
+                        {{ $penugasan->kurir->user->name ?? 'Kurir tidak tersedia' }}
+                    </strong>
+
+                    <div class="text-muted small">
+                        Kode Kurir:
+                        {{ $penugasan->kurir->kode_kurir ?? '-' }}
+                    </div>
+
+                    <div class="text-muted small">
+                        Tanggal Penugasan:
+                        {{ $penugasan->tanggal_penugasan
+                            ? \Carbon\Carbon::parse($penugasan->tanggal_penugasan)->format('d-m-Y')
+                            : '-' }}
+                    </div>
+
+                    <div class="text-muted small">
+                        Tanggal Selesai:
+                        {{ $penugasan->tanggal_selesai
+                            ? \Carbon\Carbon::parse($penugasan->tanggal_selesai)->format('d-m-Y')
+                            : 'Masih berlangsung' }}
+                    </div>
+
+                </div>
+
+            @empty
+
+                <p class="text-muted mb-0">
+                    Paket belum memiliki penugasan kurir.
+                </p>
+
+            @endforelse
+
+        </div>
+    </div>
+
+</div>
+
+@endsection

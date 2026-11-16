@@ -243,30 +243,40 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 document.addEventListener('DOMContentLoaded', function () {
-    const form = document.querySelector('form');
+    const form = document.querySelector(
+        'form[action*="paket/validasi"]'
+    );
 
     if (!form) return;
 
+    // Cari hasil perhitungan jika tersedia.
     const hasil = document.getElementById('hasil-perhitungan');
 
-    if (!hasil) return;
-
+    // Cari tombol hitung.
     const tombolHitung = form.querySelector(
         'button[name="aksi"][value="hitung"]'
     );
 
-    // Memantau perubahan data input.
-    form.querySelectorAll('input, select, textarea').forEach(function (input) {
-        input.addEventListener('input', hapusHasilLama);
-        input.addEventListener('change', hapusHasilLama);
-    });
-
-    // Menghapus hasil perhitungan lama.
-    function hapusHasilLama() {
-        hasil.remove();
+    // Jika hasil perhitungan tersedia, pantau perubahan input.
+    if (hasil) {
+        form.querySelectorAll(
+            'input:not([type="hidden"]):not([type="submit"]), select, textarea'
+        ).forEach(function (input) {
+            input.addEventListener('input', hapusHasilLama);
+            input.addEventListener('change', hapusHasilLama);
+        });
     }
 
-    // Memastikan tombol mengirim aksi hitung.
+    // Hapus hasil perhitungan lama.
+    function hapusHasilLama() {
+        const hasilSaatIni = document.getElementById('hasil-perhitungan');
+
+        if (hasilSaatIni) {
+            hasilSaatIni.remove();
+        }
+    }
+
+    // Pastikan tombol hitung mengirim aksi hitung.
     if (tombolHitung) {
         tombolHitung.addEventListener('click', function () {
             this.value = 'hitung';

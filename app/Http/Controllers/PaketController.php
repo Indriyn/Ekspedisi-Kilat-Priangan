@@ -17,6 +17,44 @@ use Illuminate\Support\Facades\Log;
 
 class PaketController extends Controller
 {
+    // Menampilkan daftar seluruh paket.
+    public function index(Request $request)
+    {
+        $query = Paket::with(['pelanggan', 'zona']);
+
+        // Pencarian berdasarkan nomor resi atau nama penerima.
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_resi', 'like', "%{$search}%")
+                    ->orWhere('nama_penerima', 'like', "%{$search}%");
+            });
+        }
+
+        // Paket paling lama ditampilkan terlebih dahulu.
+        $paket = $query->oldest('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('paket.index', compact('paket'));
+    }
+
+    // Menampilkan detail satu paket.
+    public function show(Paket $paket)
+    {
+        $paket->load([
+            'pelanggan',
+            'zona',
+            'riwayatStatus' => function ($query) {
+                $query->orderBy('created_at', 'asc');
+            },
+            'penugasan.kurir.user',
+        ]);
+
+        return view('paket.show', compact('paket'));
+    }
+
     // Menampilkan form input paket.
     public function create()
     {
