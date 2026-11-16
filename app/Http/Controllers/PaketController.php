@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Paket;
+use App\Models\RiwayatStatus;
 use App\Models\Pelanggan;
 use App\Models\Zona;
+use App\Services\ResiGenerator;
 use App\Services\PaketCalculationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -20,15 +25,16 @@ class PaketController extends Controller
         return view('paket.create', compact('pelanggan'));
     }
 
-    
-    // Memeriksa data paket dan menghitung ongkir serta COD.
+    // Memvalidasi data, menghitung ongkir, dan menyimpan paket.
     public function validateInput(
         Request $request,
-        PaketCalculationService $calculator
+        PaketCalculationService $calculator,
+        ResiGenerator $resiGenerator
     ) {
         $validated = $request->validate([
             'zona_id' => [
                 'required',
+                'integer',
                 'exists:zona,id',
             ],
 
@@ -130,17 +136,80 @@ class PaketController extends Controller
         ]);
 
         // Memastikan zona tersedia di database.
-        $zona = Zona::findOrFail($validated['zona_id']);
+        Zona::findOrFail($validated['zona_id']);
 
-        // Menghitung ongkir dan COD.
+        // Menghitung ulang di server agar nilai yang disimpan
+        // tidak bergantung pada hasil perhitungan dari browser.
         $hasilPerhitungan = $calculator->hitung($validated);
 
-        // Kembali ke form dengan hasil perhitungan.
+        // Tombol Hitung Ongkir dan COD hanya menampilkan hasil.
+        if ($request->input('aksi') !== 'simpan') {
+            return redirect()
+                ->route('admin.paket.create')
+                ->withInput()
+                ->with('hasil_perhitungan', $hasilPerhitungan)
+                ->with('success_validasi', 'Data paket berhasil divalidasi dan dihitung.')
+                ->withFragment('hasil-perhitungan');
+        }
+
+        // Tombol Simpan Paket menyimpan paket dan riwayat awal.
+        $paket = DB::transaction(function () use (
+            $validated,
+            $hasilPerhitungan,
+            $resiGenerator
+        ) {
+            // Membuat nomor resi otomatis.
+            $nomorResi = $resiGenerator->generate();
+
+            // Menyimpan data paket.
+            $paket = Paket::create([
+                'pelanggan_id' => $validated['pelanggan_id'],
+                'nomor_resi' => $nomorResi,
+
+                'nama_penerima' => $validated['nama_penerima'],
+                'no_telepon_penerima' => $validated['no_telepon_penerima'],
+                'kota_tujuan' => $validated['kota_tujuan'],
+                'alamat_tujuan' => $validated['alamat_tujuan'],
+
+                'zona_id' => $validated['zona_id'],
+                'zona_manual' => $validated['zona_manual'] === '1',
+
+                'berat_aktual' => $hasilPerhitungan['berat_aktual'],
+                'berat_tagih' => $hasilPerhitungan['berat_tagih'],
+
+                'jenis_layanan' => $hasilPerhitungan['jenis_layanan'],
+
+                // Menyimpan tarif per kg saat paket dibuat.
+                'tarif_per_kg_snapshot' => $hasilPerhitungan['tarif_per_kg'],
+
+                'ongkir' => $hasilPerhitungan['ongkir'],
+
+                'is_cod' => $validated['is_cod'] === '1',
+                'nilai_cod' => $validated['is_cod'] === '1'
+                    ? $validated['nilai_cod']
+                    : 0,
+                'biaya_cod' => $hasilPerhitungan['biaya_cod'],
+
+                'jumlah_gagal' => 0,
+                'status_paket' => 'Diterima',
+                'tanggal_masuk' => now()->toDateString(),
+            ]);
+
+            // Membuat riwayat status pertama.
+            RiwayatStatus::create([
+                'paket_id' => $paket->id,
+                'actor_user_id' => Auth::id(),
+                'status' => 'Diterima',
+                'catatan' => 'Paket berhasil dibuat oleh Admin.',
+                'created_at' => now(),
+            ]);
+
+            return $paket;
+        });
+
         return redirect()
             ->route('admin.paket.create')
-            ->withInput()
-            ->with('hasil_perhitungan', $hasilPerhitungan)
-            ->with('success_validasi', 'Data paket berhasil divalidasi dan dihitung.');
+            ->with('success', 'Paket berhasil disimpan dengan nomor resi ' . $paket->nomor_resi . '.');
     }
 
     // Memeriksa zona kota tujuan melalui API perusahaan.
@@ -256,7 +325,6 @@ class PaketController extends Controller
             ]);
 
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
-
             Log::warning('Koneksi API wilayah gagal.', [
                 'message' => $e->getMessage(),
             ]);
@@ -266,7 +334,6 @@ class PaketController extends Controller
             );
 
         } catch (\Throwable $e) {
-
             Log::error('Terjadi kesalahan saat memeriksa zona wilayah.', [
                 'message' => $e->getMessage(),
             ]);

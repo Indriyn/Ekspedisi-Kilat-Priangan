@@ -6,6 +6,33 @@
 @section('content')
 <div class="container-fluid">
 
+    {{-- PESAN BERHASIL --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <strong>Berhasil!</strong>
+            {{ session('success') }}
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    @endif
+
+    {{-- PESAN VALIDASI DAN PERHITUNGAN --}}
+    @if (session('success_validasi'))
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            {{ session('success_validasi') }}
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    @endif
+
     {{-- Judul halaman --}}
     <div class="mb-4">
         <h4 class="fw-bold mb-1">Input Paket</h4>
@@ -352,7 +379,7 @@
 
                     <hr>
 
-                    <div class="card mt-4 mb-4">
+                    <div class="card mt-4 mb-4" id="hasil-perhitungan">
                         <div class="card-header">
                             <strong>Rincian Perhitungan Paket</strong>
                         </div>
@@ -427,7 +454,17 @@
                                 Biaya COD dibebankan kepada pengirim.
                             </small>
 
+                            <button
+                                type="submit"
+                                name="aksi"
+                                value="simpan"
+                                class="btn btn-primary-custom">
+                                Simpan Paket
+                            </button>
+
                         </div>
+
+                        
                     </div>
 
                 @endif
@@ -437,7 +474,11 @@
                 {{-- TOMBOL --}}
                 <div class="d-flex flex-wrap gap-2 mt-4">
 
-                    <button type="submit" class="btn btn-primary-custom">
+                    <button
+                        type="submit"
+                        name="aksi"
+                        value="hitung"
+                        class="btn btn-primary-custom">
                         Hitung Ongkir dan COD
                     </button>
 
@@ -449,8 +490,9 @@
                 </div>
 
                 <small class="text-muted d-block mt-3">
-                    Hasil perhitungan belum disimpan. Penyimpanan paket akan dilakukan pada fitur berikutnya.
+                    Hasil perhitungan belum disimpan.
                 </small>
+
 
             </form>
 

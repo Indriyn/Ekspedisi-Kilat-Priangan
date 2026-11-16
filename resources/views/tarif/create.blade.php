@@ -6,9 +6,10 @@
 <div class="container-fluid">
 
     <div class="mb-4">
-        <h4 class="fw-bold mb-1">Tambah Tarif Baru</h4>
+        <h4 class="fw-bold mb-1">Perbarui Tarif Pengiriman</h4>
         <p class="text-muted mb-0">
-            Masukkan tarif pengiriman yang akan diberlakukan.
+            Tambahkan tarif baru. Tarif sebelumnya akan tetap tersimpan
+            sebagai riwayat dan tidak mengubah biaya paket yang sudah dibuat.
         </p>
     </div>
 

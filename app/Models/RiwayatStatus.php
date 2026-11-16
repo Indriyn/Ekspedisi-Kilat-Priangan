@@ -9,6 +9,7 @@ class RiwayatStatus extends Model
 {
     protected $table = 'riwayat_status';
 
+    // Tabel hanya menggunakan created_at, tanpa updated_at.
     public $timestamps = false;
 
     protected $fillable = [
@@ -16,6 +17,7 @@ class RiwayatStatus extends Model
         'actor_user_id',
         'status',
         'catatan',
+        'created_at',
     ];
 
     protected function casts(): array
@@ -25,13 +27,13 @@ class RiwayatStatus extends Model
         ];
     }
 
-    // Relasi riwayat dengan paket
+    // Relasi riwayat dengan paket.
     public function paket(): BelongsTo
     {
         return $this->belongsTo(Paket::class, 'paket_id');
     }
 
-    // Relasi riwayat dengan user yang melakukan perubahan
+    // Relasi riwayat dengan user yang melakukan perubahan.
     public function aktor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_user_id');

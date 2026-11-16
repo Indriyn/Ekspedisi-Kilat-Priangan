@@ -39,15 +39,14 @@ class Paket extends Model
     protected function casts(): array
     {
         return [
-            'zona_manual' => 'boolean',
             'berat_aktual' => 'decimal:2',
-            'berat_tagih' => 'integer',
+            'berat_tagih' => 'decimal:2',
             'tarif_per_kg_snapshot' => 'integer',
             'ongkir' => 'integer',
             'is_cod' => 'boolean',
             'nilai_cod' => 'integer',
             'biaya_cod' => 'integer',
-            'jumlah_gagal' => 'integer',
+            'zona_manual' => 'boolean',
             'tanggal_masuk' => 'date',
         ];
     }

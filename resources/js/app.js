@@ -241,3 +241,35 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.querySelector('form');
+
+    if (!form) return;
+
+    const hasil = document.getElementById('hasil-perhitungan');
+
+    if (!hasil) return;
+
+    const tombolHitung = form.querySelector(
+        'button[name="aksi"][value="hitung"]'
+    );
+
+    // Memantau perubahan data input.
+    form.querySelectorAll('input, select, textarea').forEach(function (input) {
+        input.addEventListener('input', hapusHasilLama);
+        input.addEventListener('change', hapusHasilLama);
+    });
+
+    // Menghapus hasil perhitungan lama.
+    function hapusHasilLama() {
+        hasil.remove();
+    }
+
+    // Memastikan tombol mengirim aksi hitung.
+    if (tombolHitung) {
+        tombolHitung.addEventListener('click', function () {
+            this.value = 'hitung';
+        });
+    }
+});
