@@ -64,6 +64,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     
     Route::patch('/paket/{paket}/status', [PaketController::class, 'updateStatus'])
         ->name('paket.update-status');
+
+    Route::post('/paket/{paket}/penugasan', [PaketController::class, 'assignKurir'])
+        ->name('paket.assign-kurir');
 });
 
 // Manajer: hanya dapat melihat data pelanggan

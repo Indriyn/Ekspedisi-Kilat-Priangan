@@ -4,6 +4,20 @@
 
 <div class="container-fluid">
 
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
     {{-- JUDUL HALAMAN --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
 
@@ -300,6 +314,84 @@
         </div>
     </div>
 
+    {{-- FORM PENUGASAN KURIR --}}
+    @if ($paket->status_paket === 'Transit' &&
+        !$paket->penugasan->contains(function ($item) {
+            return $item->tanggal_selesai === null;
+        }))
+
+        <div class="card border-0 shadow-sm mb-4">
+
+            <div class="card-header bg-white py-3">
+                <strong>Penugasan Kurir</strong>
+            </div>
+
+            <div class="card-body">
+
+                <form action="{{ route('admin.paket.assign-kurir', $paket->id) }}"
+                    method="POST">
+
+                    @csrf
+
+                    <div class="row g-3 align-items-end">
+
+                        <div class="col-md-8">
+
+                            <label for="kurir_id" class="form-label fw-semibold">
+                                Pilih Kurir
+                            </label>
+
+                            <select name="kurir_id"
+                                id="kurir_id"
+                                class="form-select @error('kurir_id') is-invalid @enderror"
+                                required>
+
+                                <option value="">-- Pilih Kurir --</option>
+
+                                @foreach ($kurir as $item)
+                                    <option value="{{ $item->id }}"
+                                        {{ old('kurir_id') == $item->id ? 'selected' : '' }}>
+                                        {{ $item->user->name }}
+                                        ({{ $item->kode_kurir }})
+                                    </option>
+                                @endforeach
+
+                            </select>
+
+                            @error('kurir_id')
+                                <div class="invalid-feedback">
+                                    {{ $message }}
+                                </div>
+                            @enderror
+
+                            @if ($kurir->isEmpty())
+                                <small class="text-muted">
+                                    Belum ada kurir aktif yang tersedia.
+                                </small>
+                            @endif
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <button type="submit"
+                                class="btn btn-primary-custom w-100"
+                                {{ $kurir->isEmpty() ? 'disabled' : '' }}>
+                                Tugaskan Kurir
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    @endif
+
     {{-- INFORMASI PENUGASAN --}}
     <div class="card border-0 shadow-sm mb-4">
 
@@ -327,6 +419,11 @@
                         {{ $penugasan->tanggal_penugasan
                             ? \Carbon\Carbon::parse($penugasan->tanggal_penugasan)->format('d-m-Y')
                             : '-' }}
+                    </div>
+
+                    <div class="text-muted small">
+                        Ditugaskan Oleh:
+                        {{ $penugasan->admin->name ?? 'Admin tidak tersedia' }}
                     </div>
 
                     <div class="text-muted small">

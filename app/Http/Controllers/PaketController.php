@@ -9,6 +9,7 @@ use App\Models\Zona;
 use App\Services\ResiGenerator;
 use App\Services\PaketCalculationService;
 use App\Services\PaketStatusService;
+use App\Models\Kurir;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,6 @@ class PaketController extends Controller
         return view('paket.index', compact('paket'));
     }
 
-    // Menampilkan detail satu paket.
     public function show(Paket $paket)
     {
         $paket->load([
@@ -90,10 +90,96 @@ class PaketController extends Controller
             'riwayatStatus' => function ($query) {
                 $query->orderBy('created_at', 'asc');
             },
+            'penugasan' => function ($query) {
+                $query->orderBy('tanggal_penugasan', 'asc');
+            },
             'penugasan.kurir.user',
+            'penugasan.admin',
         ]);
 
-        return view('paket.show', compact('paket'));
+        $kurir = Kurir::whereHas('user', function ($query) {
+            $query->where('role', 'kurir')
+                ->where('is_active', true);
+        })
+            ->with('user')
+            ->oldest('id')
+            ->get();
+
+        return view('paket.show', compact('paket', 'kurir'));
+    }
+
+    // Menugaskan kurir untuk mengirim paket.
+    public function assignKurir(Request $request, Paket $paket)
+    {
+        $validated = $request->validate([
+            'kurir_id' => [
+                'required',
+                'integer',
+                'exists:kurir,id',
+            ],
+        ], [
+            'kurir_id.required' => 'Kurir wajib dipilih.',
+            'kurir_id.exists' => 'Data kurir tidak ditemukan.',
+        ]);
+
+        // Penugasan awal hanya dilakukan ketika paket berstatus Transit.
+        if ($paket->status_paket !== 'Transit') {
+            return redirect()
+                ->route('admin.paket.show', $paket->id)
+                ->with('error', 'Kurir hanya dapat ditugaskan pada paket berstatus Transit.');
+        }
+
+        DB::transaction(function () use ($paket, $validated) {
+
+            // Mengunci data paket selama proses penugasan.
+            $paketTerkunci = Paket::whereKey($paket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($paketTerkunci->status_paket !== 'Transit') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'kurir_id' => 'Status paket sudah berubah. Periksa kembali data paket.',
+                ]);
+            }
+
+            // Memastikan belum ada penugasan yang masih berlangsung.
+            $penugasanAktif = $paketTerkunci->penugasan()
+                ->whereNull('tanggal_selesai')
+                ->exists();
+
+            if ($penugasanAktif) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'kurir_id' => 'Paket sudah memiliki penugasan kurir yang masih berlangsung.',
+                ]);
+            }
+
+            // Mengambil data kurir dan akun yang dimilikinya.
+            $kurir = Kurir::with('user')
+                ->findOrFail($validated['kurir_id']);
+
+            // Memastikan akun kurir aktif dan memiliki role kurir.
+            if (
+                !$kurir->user ||
+                !$kurir->user->is_active ||
+                $kurir->user->role !== 'kurir'
+            ) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'kurir_id' => 'Kurir tidak aktif atau akun kurir tidak valid.',
+                ]);
+            }
+
+            // Menyimpan riwayat penugasan.
+            $paketTerkunci->penugasan()->create([
+                'kurir_id' => $kurir->id,
+                'admin_user_id' => Auth::id(),
+                'tanggal_penugasan' => now(),
+                'tanggal_selesai' => null,
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.paket.show', $paket->id)
+            ->with('success', 'Kurir berhasil ditugaskan untuk paket ini.');
     }
 
     // Menampilkan form input paket.
