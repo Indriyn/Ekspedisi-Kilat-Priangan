@@ -8,6 +8,7 @@ use App\Models\Pelanggan;
 use App\Models\Zona;
 use App\Services\ResiGenerator;
 use App\Services\PaketCalculationService;
+use App\Services\PaketStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,15 +17,19 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class PaketController extends Controller
-{
-    // Mengubah status paket sesuai urutan pengiriman.
-    public function updateStatus(Request $request, Paket $paket)
-    {
+{ 
+    // Mengubah status paket menggunakan PaketStatusService.
+    public function updateStatus(
+        Request $request,
+        Paket $paket,
+        PaketStatusService $statusService
+    ) {
         $validated = $request->validate([
             'status_paket' => [
                 'required',
                 Rule::in(['Transit', 'Dikirim']),
             ],
+
             'catatan' => [
                 'nullable',
                 'string',
@@ -36,60 +41,21 @@ class PaketController extends Controller
             'catatan.max' => 'Catatan maksimal 500 karakter.',
         ]);
 
-        $statusSekarang = $paket->status_paket;
-        $statusTujuan = $validated['status_paket'];
-
-        // Memastikan perubahan status sesuai urutan.
-        $alurStatus = [
-            'Diterima' => 'Transit',
-            'Transit' => 'Dikirim',
-        ];
-
-        if (
-            !isset($alurStatus[$statusSekarang]) ||
-            $alurStatus[$statusSekarang] !== $statusTujuan
-        ) {
-            return back()->withErrors([
-                'status_paket' => 'Perubahan status tidak sesuai dengan alur pengiriman.',
-            ]);
-        }
-
-        // Paket hanya boleh berstatus Dikirim jika sudah memiliki
-        // penugasan kurir yang masih aktif.
-        if ($statusTujuan === 'Dikirim') {
-            $penugasanAktif = $paket->penugasan()
-                ->whereNull('tanggal_selesai')
-                ->whereHas('kurir.user', function ($query) {
-                    $query->where('is_active', true);
-                })
-                ->exists();
-
-            if (!$penugasanAktif) {
-                return back()->withErrors([
-                    'status_paket' => 'Paket belum memiliki penugasan kurir aktif. Silakan tugaskan kurir terlebih dahulu.',
-                ]);
-            }
-        }
-
-        // Simpan status paket dan riwayat dalam satu transaksi.
-        DB::transaction(function () use ($paket, $statusTujuan, $validated) {
-            $paket->update([
-                'status_paket' => $statusTujuan,
-            ]);
-
-            RiwayatStatus::create([
-                'paket_id' => $paket->id,
-                'actor_user_id' => Auth::id(),
-                'status' => $statusTujuan,
-                'catatan' => $validated['catatan']
-                    ?? 'Status paket diubah menjadi ' . $statusTujuan . ' oleh Admin.',
-                'created_at' => now(),
-            ]);
-        });
+        // Menyerahkan proses perubahan status kepada Service.
+        $statusService->ubahStatus(
+            $paket,
+            $validated['status_paket'],
+            $validated['catatan'] ?? null,
+            Auth::id()
+        );
 
         return redirect()
             ->route('admin.paket.show', $paket->id)
-            ->with('success', 'Status paket berhasil diubah menjadi ' . $statusTujuan . '.');
+            ->with(
+                'success',
+                'Status paket berhasil diubah menjadi ' .
+                $validated['status_paket'] . '.'
+            );
     }
 
     // Menampilkan daftar seluruh paket.
