@@ -6,6 +6,7 @@ use App\Http\Controllers\KurirController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\TarifController;
 use App\Http\Controllers\PaketController;
+use App\Http\Controllers\CodController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -67,6 +68,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::post('/paket/{paket}/penugasan', [PaketController::class, 'assignKurir'])
         ->name('paket.assign-kurir');
+
+    // Pengelolaan setoran COD oleh Admin.
+    Route::get('/cod', [CodController::class, 'index'])
+        ->name('cod.index');
+
+    Route::post('/cod/{paket}/setor', [CodController::class, 'setor'])
+        ->name('cod.setor');
 });
 
 // Manajer: hanya dapat melihat data pelanggan
@@ -74,6 +82,10 @@ Route::middleware(['auth', 'role:manajer'])->prefix('manajer')->name('manajer.')
 
     Route::get('/pelanggan', [PelangganController::class, 'indexManajer'])
         ->name('pelanggan.index');
+
+    // Rekap COD per kurir untuk Manager.
+    Route::get('/cod/rekap', [CodController::class, 'rekap'])
+        ->name('cod.rekap');
 
 });
 

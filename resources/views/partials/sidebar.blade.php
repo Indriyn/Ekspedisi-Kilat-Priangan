@@ -57,7 +57,8 @@
                 Penugasan Kurir
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('admin.cod.index') }}"
+                class="sidebar-link {{ request()->routeIs('admin.cod.*') ? 'active' : '' }}">
                 <span class="menu-icon">Rp</span>
                 Setoran COD
             </a>
@@ -92,7 +93,8 @@
                 Laporan Pendapatan Zona
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('manajer.cod.rekap') }}"
+                class="sidebar-link {{ request()->routeIs('manajer.cod.*') ? 'active' : '' }}">
                 <span class="menu-icon">Rp</span>
                 Rekap COD Kurir
             </a>

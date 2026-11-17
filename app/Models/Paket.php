@@ -81,6 +81,12 @@ class Paket extends Model
         );
     }
 
+    // Mengambil penugasan terakhir untuk mengetahui kurir yang menangani paket.
+    public function penugasanTerakhir(): HasOne
+    {
+        return $this->hasOne(Penugasan::class, 'paket_id')->latestOfMany('id');
+    }
+
     // Relasi paket dengan setoran COD
     public function setoranCod(): HasOne
     {
