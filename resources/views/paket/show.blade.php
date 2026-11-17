@@ -332,15 +332,22 @@
     </div>
 
     {{-- FORM PENUGASAN KURIR --}}
-    @if ($paket->status_paket === 'Transit' &&
+    @if (
+        in_array($paket->status_paket, ['Transit', 'Gagal Kirim']) &&
+        ($paket->status_paket !== 'Gagal Kirim' || $paket->jumlah_gagal == 1) &&
         !$paket->penugasan->contains(function ($item) {
             return $item->tanggal_selesai === null;
-        }))
+        })
+    )
 
         <div class="card border-0 shadow-sm mb-4">
 
             <div class="card-header bg-white py-3">
-                <strong>Penugasan Kurir</strong>
+                <strong>
+                    {{ $paket->status_paket === 'Gagal Kirim'
+                        ? 'Penugasan Ulang Kurir'
+                        : 'Penugasan Kurir' }}
+                </strong>
             </div>
 
             <div class="card-body">
@@ -391,10 +398,10 @@
 
                         <div class="col-md-4">
 
-                            <button type="submit"
-                                class="btn btn-primary-custom w-100"
-                                {{ $kurir->isEmpty() ? 'disabled' : '' }}>
-                                Tugaskan Kurir
+                            <button type="submit" class="btn btn-primary-custom w-100">
+                                {{ $paket->status_paket === 'Gagal Kirim'
+                                    ? 'Tugaskan Ulang Kurir'
+                                    : 'Tugaskan Kurir' }}
                             </button>
 
                         </div>

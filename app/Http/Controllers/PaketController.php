@@ -117,7 +117,6 @@ class PaketController extends Controller
         return view('paket.show', compact('paket', 'kurir'));
     }
 
-    // Menugaskan kurir untuk mengirim paket.
     public function assignKurir(Request $request, Paket $paket)
     {
         $validated = $request->validate([
@@ -131,45 +130,42 @@ class PaketController extends Controller
             'kurir_id.exists' => 'Data kurir tidak ditemukan.',
         ]);
 
-        // Penugasan hanya dilakukan ketika paket berstatus Transit.
-        if ($paket->status_paket !== 'Transit') {
-            return redirect()
-                ->route('admin.paket.show', $paket->id)
-                ->with('error', 'Kurir hanya dapat ditugaskan pada paket berstatus Transit.');
-        }
-
         DB::transaction(function () use ($paket, $validated) {
 
-            // Mengunci data paket selama proses penugasan.
             $paketTerkunci = Paket::whereKey($paket->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($paketTerkunci->status_paket !== 'Transit') {
+            $penugasanUlang = (
+                $paketTerkunci->status_paket === 'Gagal Kirim' &&
+                $paketTerkunci->jumlah_gagal === 1
+            );
+
+            if (
+                $paketTerkunci->status_paket !== 'Transit' &&
+                !$penugasanUlang
+            ) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'kurir_id' => 'Status paket sudah berubah. Periksa kembali data paket.',
+                    'kurir_id' => 'Paket hanya dapat ditugaskan ketika berstatus Transit atau Gagal Kirim pertama.',
                 ]);
             }
 
-            // Memastikan paket belum memiliki penugasan aktif.
             $penugasanAktif = $paketTerkunci->penugasan()
                 ->whereNull('tanggal_selesai')
                 ->exists();
 
             if ($penugasanAktif) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'kurir_id' => 'Paket sudah memiliki penugasan kurir yang masih berlangsung.',
+                    'kurir_id' => 'Paket masih memiliki penugasan kurir aktif.',
                 ]);
             }
 
-            // Mengunci data kurir agar pemeriksaan kapasitas lebih aman.
             $kurir = Kurir::whereKey($validated['kurir_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $kurir->load('user');
 
-            // Memastikan akun kurir aktif dan memiliki role kurir.
             if (
                 !$kurir->user ||
                 !$kurir->user->is_active ||
@@ -180,7 +176,6 @@ class PaketController extends Controller
                 ]);
             }
 
-            // Menghitung paket Dikirim yang masih menjadi tanggung jawab kurir.
             $jumlahPaketAktif = $kurir->penugasan()
                 ->whereNull('tanggal_selesai')
                 ->whereHas('paket', function ($query) {
@@ -188,26 +183,41 @@ class PaketController extends Controller
                 })
                 ->count();
 
-            // Maksimal 20 paket Dikirim untuk setiap kurir.
             if ($jumlahPaketAktif >= 20) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'kurir_id' => 'Kurir sudah menangani maksimal 20 paket Dikirim. Silakan pilih kurir lain.',
                 ]);
             }
 
-            // Menyimpan riwayat penugasan.
+            // Membuat penugasan kurir baru.
             $paketTerkunci->penugasan()->create([
                 'kurir_id' => $kurir->id,
                 'admin_user_id' => Auth::id(),
                 'tanggal_penugasan' => now(),
                 'tanggal_selesai' => null,
             ]);
+
+            // Jika penugasan ulang, paket kembali menjadi Dikirim.
+            if ($penugasanUlang) {
+                $paketTerkunci->update([
+                    'status_paket' => 'Dikirim',
+                ]);
+
+                RiwayatStatus::create([
+                    'paket_id' => $paketTerkunci->id,
+                    'actor_user_id' => Auth::id(),
+                    'status' => 'Dikirim',
+                    'catatan' => 'Paket dikirim ulang setelah penugasan kurir baru.',
+                    'created_at' => now(),
+                ]);
+            }
         });
 
         return redirect()
             ->route('admin.paket.show', $paket->id)
             ->with('success', 'Kurir berhasil ditugaskan untuk paket ini.');
     }
+
 
     // Menampilkan form input paket.
     public function create()

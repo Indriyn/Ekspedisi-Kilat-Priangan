@@ -38,30 +38,24 @@ class PaketStatusService
         ?string $catatan,
         int $actorUserId
     ): void {
-
         DB::transaction(function () use (
             $paket,
             $statusTujuan,
             $catatan,
             $actorUserId
         ) {
-
-            // Mengunci data paket selama proses perubahan.
             $paketTerkunci = Paket::whereKey($paket->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $statusSekarang = $paketTerkunci->status_paket;
 
-            // Memastikan urutan status tidak dilompati.
             $this->validasiTransisi(
                 $statusSekarang,
                 $statusTujuan
             );
 
-            // Memeriksa penugasan kurir sebelum status menjadi Dikirim.
             if ($statusTujuan === 'Dikirim') {
-
                 $penugasanAktif = $paketTerkunci->penugasan()
                     ->whereNull('tanggal_selesai')
                     ->whereHas('kurir.user', function ($query) {
@@ -76,12 +70,10 @@ class PaketStatusService
                     ]);
                 }
 
-                // Mengunci data kurir sebelum memeriksa kapasitas.
                 $kurir = Kurir::whereKey($penugasanAktif->kurir_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                // Menghitung paket Dikirim yang masih ditangani kurir.
                 $jumlahPaketAktif = $kurir->penugasan()
                     ->whereNull('tanggal_selesai')
                     ->whereHas('paket', function ($query) {
@@ -89,7 +81,6 @@ class PaketStatusService
                     })
                     ->count();
 
-                // Menolak pengiriman jika kurir sudah menangani 20 paket.
                 if ($jumlahPaketAktif >= 20) {
                     throw ValidationException::withMessages([
                         'status_paket' => 'Kurir sudah menangani maksimal 20 paket Dikirim. Paket belum dapat dikirim.',
@@ -97,12 +88,10 @@ class PaketStatusService
                 }
             }
 
-            // Memperbarui status paket.
             $paketTerkunci->update([
                 'status_paket' => $statusTujuan,
             ]);
 
-            // Mencatat perubahan ke riwayat status.
             RiwayatStatus::create([
                 'paket_id' => $paketTerkunci->id,
                 'actor_user_id' => $actorUserId,
@@ -111,6 +100,82 @@ class PaketStatusService
                     ?: 'Status paket diubah menjadi ' . $statusTujuan . ' oleh Admin.',
                 'created_at' => now(),
             ]);
+        });
+    }
+
+    // Mencatat kegagalan pengiriman oleh Kurir.
+    public function gagalKirim(
+        Paket $paket,
+        string $catatan,
+        int $actorUserId
+    ): void {
+        DB::transaction(function () use (
+            $paket,
+            $catatan,
+            $actorUserId
+        ) {
+            $paketTerkunci = Paket::whereKey($paket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($paketTerkunci->status_paket !== 'Dikirim') {
+                throw ValidationException::withMessages([
+                    'status_paket' => 'Gagal kirim hanya dapat dilaporkan untuk paket berstatus Dikirim.',
+                ]);
+            }
+
+            if (trim($catatan) === '') {
+                throw ValidationException::withMessages([
+                    'catatan' => 'Alasan gagal kirim wajib diisi.',
+                ]);
+            }
+
+            $penugasanAktif = $paketTerkunci->penugasan()
+                ->whereNull('tanggal_selesai')
+                ->first();
+
+            if (!$penugasanAktif) {
+                throw ValidationException::withMessages([
+                    'status_paket' => 'Paket tidak memiliki penugasan kurir aktif.',
+                ]);
+            }
+
+            $jumlahGagal = $paketTerkunci->jumlah_gagal + 1;
+
+            $statusBaru = $jumlahGagal >= 2
+                ? 'Retur'
+                : 'Gagal Kirim';
+
+            // Menyelesaikan penugasan kurir yang gagal mengirim.
+            $penugasanAktif->update([
+                'tanggal_selesai' => now(),
+            ]);
+
+            // Memperbarui jumlah kegagalan dan status paket.
+            $paketTerkunci->update([
+                'jumlah_gagal' => $jumlahGagal,
+                'status_paket' => $statusBaru,
+            ]);
+
+            // Mencatat kegagalan ke riwayat status.
+            RiwayatStatus::create([
+                'paket_id' => $paketTerkunci->id,
+                'actor_user_id' => $actorUserId,
+                'status' => 'Gagal Kirim',
+                'catatan' => trim($catatan),
+                'created_at' => now(),
+            ]);
+
+            // Jika kegagalan kedua, catat status Retur juga.
+            if ($statusBaru === 'Retur') {
+                RiwayatStatus::create([
+                    'paket_id' => $paketTerkunci->id,
+                    'actor_user_id' => $actorUserId,
+                    'status' => 'Retur',
+                    'catatan' => 'Paket otomatis dikembalikan karena sudah mengalami dua kali gagal kirim.',
+                    'created_at' => now(),
+                ]);
+            }
         });
     }
 }
