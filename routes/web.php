@@ -7,6 +7,7 @@ use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\TarifController;
 use App\Http\Controllers\PaketController;
 use App\Http\Controllers\CodController;
+use App\Http\Controllers\PublicTrackingController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -21,6 +22,11 @@ Route::get('/login', [LoginController::class, 'showLoginForm'])
 Route::post('/login', [LoginController::class, 'login'])
     ->middleware('throttle:5,1')
     ->name('login.process');
+
+// Halaman cek resi publik tanpa login.
+Route::get('/tracking', [PublicTrackingController::class, 'index'])
+    ->middleware('throttle:30,1')
+    ->name('tracking.index');
 
 // Admin: memiliki akses CRUD pelanggan
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
