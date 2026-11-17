@@ -83,12 +83,14 @@
                 Pengaturan Tarif
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('manajer.laporan.pengiriman') }}"
+                class="sidebar-link {{ request()->routeIs('manajer.laporan.pengiriman') ? 'active' : '' }}">
                 <span class="menu-icon">▤</span>
                 Laporan Pengiriman
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('manajer.laporan.pendapatan-zona') }}"
+                class="sidebar-link {{ request()->routeIs('manajer.laporan.pendapatan-zona') ? 'active' : '' }}">
                 <span class="menu-icon">▥</span>
                 Laporan Pendapatan Zona
             </a>

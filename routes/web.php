@@ -8,6 +8,7 @@ use App\Http\Controllers\TarifController;
 use App\Http\Controllers\PaketController;
 use App\Http\Controllers\CodController;
 use App\Http\Controllers\PublicTrackingController;
+use App\Http\Controllers\LaporanController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -92,6 +93,14 @@ Route::middleware(['auth', 'role:manajer'])->prefix('manajer')->name('manajer.')
     // Rekap COD per kurir untuk Manager.
     Route::get('/cod/rekap', [CodController::class, 'rekap'])
         ->name('cod.rekap');
+
+    // Laporan pengiriman khusus Manajer.
+    Route::get('/laporan/pengiriman', [LaporanController::class, 'pengiriman'])
+        ->name('laporan.pengiriman');
+
+    // Laporan pendapatan zona khusus Manajer.
+    Route::get('/laporan/pendapatan-zona', [LaporanController::class, 'pendapatanZona'])
+        ->name('laporan.pendapatan-zona');
 
 });
 
