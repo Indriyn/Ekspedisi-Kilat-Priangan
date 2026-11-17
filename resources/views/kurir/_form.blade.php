@@ -15,12 +15,11 @@
     <input type="text"
            name="kode_kurir"
            class="form-control"
-           value="{{ old('kode_kurir', $kurir->kode_kurir ?? '') }}"
-           placeholder="Contoh: KUR-01"
-           required>
+           value="{{ old('kode_kurir', $kurir->kode_kurir ?? $kodeKurir ?? '') }}"
+           readonly>
 
     <small class="text-muted">
-        Kode kurir digunakan sebagai username untuk login aplikasi kurir.
+        Kode kurir dibuat otomatis dan digunakan sebagai username untuk login aplikasi kurir.
     </small>
 </div>
 

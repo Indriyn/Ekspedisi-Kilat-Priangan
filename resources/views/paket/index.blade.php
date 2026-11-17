@@ -83,6 +83,7 @@
                             <th>Kota Tujuan</th>
                             <th>Berat</th>
                             <th>Ongkir</th>
+                            <th>Kode Kurir</th>
                             <th>Status</th>
                             <th>Aksi</th>
                         </tr>
@@ -118,6 +119,10 @@
                                 </td>
 
                                 <td>
+                                    {{ $item->penugasan->first()?->kurir?->kode_kurir ?? 'Belum Ditugaskan' }}
+                                </td>
+
+                                <td>
                                     @if ($item->status_paket === 'Terkirim')
                                         <span class="badge bg-success">
                                             Terkirim
@@ -148,7 +153,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="8"
+                                <td colspan="9"
                                     class="text-center text-muted py-4">
 
                                     @if (request('search'))

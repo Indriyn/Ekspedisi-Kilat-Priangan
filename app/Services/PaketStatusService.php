@@ -16,16 +16,26 @@ class PaketStatusService
         'Transit' => 'Dikirim',
     ];
 
-    // Memeriksa apakah perubahan status diperbolehkan.
-    public function validasiTransisi(
-        string $statusSekarang,
-        string $statusTujuan
-    ): void {
+    public function validasiTransisi($statusSekarang, $statusTujuan): void
+    {
+        // Status final tidak boleh diubah kembali.
+        if (in_array($statusSekarang, ['Terkirim', 'Retur'], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'status_paket' => 'Paket sudah berstatus final dan tidak dapat diubah kembali.',
+            ]);
+        }
+
+        // Urutan perubahan status yang diperbolehkan.
+        $alurStatus = [
+            'Diterima' => 'Transit',
+            'Transit' => 'Dikirim',
+        ];
+
         if (
-            !isset($this->alurStatus[$statusSekarang]) ||
-            $this->alurStatus[$statusSekarang] !== $statusTujuan
+            !isset($alurStatus[$statusSekarang]) ||
+            $alurStatus[$statusSekarang] !== $statusTujuan
         ) {
-            throw ValidationException::withMessages([
+            throw \Illuminate\Validation\ValidationException::withMessages([
                 'status_paket' => 'Perubahan status tidak sesuai dengan alur pengiriman.',
             ]);
         }

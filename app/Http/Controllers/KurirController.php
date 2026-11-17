@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 
 class KurirController extends Controller
 {
@@ -52,7 +51,9 @@ class KurirController extends Controller
     // Menampilkan form tambah kurir.
     public function create()
     {
-        return view('kurir.create');
+        $kodeKurir = $this->generateKodeKurir();
+
+        return view('kurir.create', compact('kodeKurir'));
     }
 
     // Menyimpan kurir baru.
@@ -60,14 +61,11 @@ class KurirController extends Controller
     {
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
-            'kode_kurir' => ['required', 'string', 'max:30', 'unique:kurir,kode_kurir'],
             'no_telepon' => ['required', 'regex:/^[0-9]+$/', 'digits_between:10,15'],
             'alamat' => ['required', 'string', 'max:500'],
             'password' => ['required', 'string', 'min:8'],
         ], [
             'nama.required' => 'Nama kurir wajib diisi.',
-            'kode_kurir.required' => 'Kode kurir wajib diisi.',
-            'kode_kurir.unique' => 'Kode kurir sudah digunakan.',
             'no_telepon.required' => 'Nomor telepon wajib diisi.',
             'no_telepon.regex' => 'Nomor telepon hanya boleh berisi angka.',
             'no_telepon.digits_between' => 'Nomor telepon harus terdiri dari 10 sampai 15 angka.',
@@ -77,19 +75,24 @@ class KurirController extends Controller
         ]);
 
         DB::transaction(function () use ($validated) {
+            // Membuat kode kurir otomatis.
+            $kodeKurir = $this->generateKodeKurir();
+
+            // Membuat akun pengguna kurir.
             $user = User::create([
                 'name' => $validated['nama'],
-                'email' => strtolower($validated['kode_kurir']) . '@kurir.test',
-                'username' => $validated['kode_kurir'],
+                'email' => strtolower($kodeKurir) . '@kurir.test',
+                'username' => $kodeKurir,
                 'password' => Hash::make($validated['password']),
                 'role' => 'kurir',
                 'force_change_password' => true,
                 'is_active' => true,
             ]);
 
+            // Menyimpan data kurir.
             Kurir::create([
                 'user_id' => $user->id,
-                'kode_kurir' => $validated['kode_kurir'],
+                'kode_kurir' => $kodeKurir,
                 'no_telepon' => $validated['no_telepon'],
                 'alamat' => $validated['alamat'],
             ]);
@@ -115,19 +118,10 @@ class KurirController extends Controller
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
-            'kode_kurir' => [
-                'required',
-                'string',
-                'max:30',
-                Rule::unique('kurir', 'kode_kurir')->ignore($kurir->id),
-                Rule::unique('users', 'username')->ignore($kurir->user_id),
-            ],
             'no_telepon' => ['required', 'regex:/^[0-9]+$/', 'digits_between:10,15'],
             'alamat' => ['required', 'string', 'max:500'],
         ], [
             'nama.required' => 'Nama kurir wajib diisi.',
-            'kode_kurir.required' => 'Kode kurir wajib diisi.',
-            'kode_kurir.unique' => 'Kode kurir atau username sudah digunakan.',
             'no_telepon.required' => 'Nomor telepon wajib diisi.',
             'no_telepon.regex' => 'Nomor telepon hanya boleh berisi angka.',
             'no_telepon.digits_between' => 'Nomor telepon harus terdiri dari 10 sampai 15 angka.',
@@ -136,14 +130,12 @@ class KurirController extends Controller
 
         DB::transaction(function () use ($validated, $kurir) {
             $kurir->update([
-                'kode_kurir' => $validated['kode_kurir'],
                 'no_telepon' => $validated['no_telepon'],
                 'alamat' => $validated['alamat'],
             ]);
 
             $kurir->user->update([
                 'name' => $validated['nama'],
-                'username' => $validated['kode_kurir'],
             ]);
         });
 
@@ -207,5 +199,34 @@ class KurirController extends Controller
             'success',
             'Password berhasil direset. Kurir wajib mengganti password saat login berikutnya.'
         );
+    }
+
+    // Membuat kode kurir otomatis.
+    private function generateKodeKurir()
+    {
+        $tahun = now()->year;
+
+        $daftarKode = Kurir::where(
+            'kode_kurir',
+            'like',
+            "KUR-%-{$tahun}"
+        )
+            ->lockForUpdate()
+            ->pluck('kode_kurir');
+
+        $nomorTerakhir = 0;
+
+        foreach ($daftarKode as $kode) {
+            if (preg_match('/^KUR-(\d+)-' . $tahun . '$/', $kode, $matches)) {
+                $nomorTerakhir = max(
+                    $nomorTerakhir,
+                    (int) $matches[1]
+                );
+            }
+        }
+
+        $nomorBaru = $nomorTerakhir + 1;
+
+        return 'KUR-' . str_pad($nomorBaru, 3, '0', STR_PAD_LEFT) . '-' . $tahun;
     }
 }

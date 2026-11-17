@@ -62,7 +62,14 @@ class PaketController extends Controller
     // Menampilkan daftar seluruh paket.
     public function index(Request $request)
     {
-        $query = Paket::with(['pelanggan', 'zona']);
+        $query = Paket::with([
+            'pelanggan',
+            'zona',
+            'penugasan' => function ($query) {
+                $query->whereNull('tanggal_selesai')
+                    ->with('kurir');
+            },
+        ]);
 
         // Pencarian berdasarkan nomor resi atau nama penerima.
         if ($request->filled('search')) {
@@ -138,7 +145,7 @@ class PaketController extends Controller
 
             $penugasanUlang = (
                 $paketTerkunci->status_paket === 'Gagal Kirim' &&
-                $paketTerkunci->jumlah_gagal === 1
+                (int) $paketTerkunci->jumlah_gagal === 1
             );
 
             if (
