@@ -366,7 +366,7 @@
 
                             @if ($kurir->isEmpty())
                                 <small class="text-muted">
-                                    Belum ada kurir aktif yang tersedia.
+                                    Tidak ada kurir aktif dengan kapasitas penugasan yang tersedia.
                                 </small>
                             @endif
 

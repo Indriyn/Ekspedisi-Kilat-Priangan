@@ -98,12 +98,21 @@ class PaketController extends Controller
         ]);
 
         $kurir = Kurir::whereHas('user', function ($query) {
-            $query->where('role', 'kurir')
-                ->where('is_active', true);
-        })
-            ->with('user')
-            ->oldest('id')
-            ->get();
+        $query->where('role', 'kurir')
+            ->where('is_active', true);
+    })
+        ->with('user')
+        ->withCount([
+            'penugasan as jumlah_paket_dikirim' => function ($query) {
+                $query->whereNull('tanggal_selesai')
+                    ->whereHas('paket', function ($paketQuery) {
+                        $paketQuery->where('status_paket', 'Dikirim');
+                    });
+            },
+        ])
+        ->having('jumlah_paket_dikirim', '<', 20)
+        ->oldest('id')
+        ->get();
 
         return view('paket.show', compact('paket', 'kurir'));
     }
@@ -122,7 +131,7 @@ class PaketController extends Controller
             'kurir_id.exists' => 'Data kurir tidak ditemukan.',
         ]);
 
-        // Penugasan awal hanya dilakukan ketika paket berstatus Transit.
+        // Penugasan hanya dilakukan ketika paket berstatus Transit.
         if ($paket->status_paket !== 'Transit') {
             return redirect()
                 ->route('admin.paket.show', $paket->id)
@@ -142,7 +151,7 @@ class PaketController extends Controller
                 ]);
             }
 
-            // Memastikan belum ada penugasan yang masih berlangsung.
+            // Memastikan paket belum memiliki penugasan aktif.
             $penugasanAktif = $paketTerkunci->penugasan()
                 ->whereNull('tanggal_selesai')
                 ->exists();
@@ -153,9 +162,12 @@ class PaketController extends Controller
                 ]);
             }
 
-            // Mengambil data kurir dan akun yang dimilikinya.
-            $kurir = Kurir::with('user')
-                ->findOrFail($validated['kurir_id']);
+            // Mengunci data kurir agar pemeriksaan kapasitas lebih aman.
+            $kurir = Kurir::whereKey($validated['kurir_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $kurir->load('user');
 
             // Memastikan akun kurir aktif dan memiliki role kurir.
             if (
@@ -165,6 +177,21 @@ class PaketController extends Controller
             ) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'kurir_id' => 'Kurir tidak aktif atau akun kurir tidak valid.',
+                ]);
+            }
+
+            // Menghitung paket Dikirim yang masih menjadi tanggung jawab kurir.
+            $jumlahPaketAktif = $kurir->penugasan()
+                ->whereNull('tanggal_selesai')
+                ->whereHas('paket', function ($query) {
+                    $query->where('status_paket', 'Dikirim');
+                })
+                ->count();
+
+            // Maksimal 20 paket Dikirim untuk setiap kurir.
+            if ($jumlahPaketAktif >= 20) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'kurir_id' => 'Kurir sudah menangani maksimal 20 paket Dikirim. Silakan pilih kurir lain.',
                 ]);
             }
 

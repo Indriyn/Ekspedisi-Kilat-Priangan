@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Paket;
 use App\Models\RiwayatStatus;
+use App\Models\Kurir;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -37,12 +38,14 @@ class PaketStatusService
         ?string $catatan,
         int $actorUserId
     ): void {
+
         DB::transaction(function () use (
             $paket,
             $statusTujuan,
             $catatan,
             $actorUserId
         ) {
+
             // Mengunci data paket selama proses perubahan.
             $paketTerkunci = Paket::whereKey($paket->id)
                 ->lockForUpdate()
@@ -56,18 +59,40 @@ class PaketStatusService
                 $statusTujuan
             );
 
-            // Memastikan paket memiliki kurir aktif sebelum Dikirim.
+            // Memeriksa penugasan kurir sebelum status menjadi Dikirim.
             if ($statusTujuan === 'Dikirim') {
+
                 $penugasanAktif = $paketTerkunci->penugasan()
                     ->whereNull('tanggal_selesai')
                     ->whereHas('kurir.user', function ($query) {
-                        $query->where('is_active', true);
+                        $query->where('is_active', true)
+                            ->where('role', 'kurir');
                     })
-                    ->exists();
+                    ->first();
 
                 if (!$penugasanAktif) {
                     throw ValidationException::withMessages([
                         'status_paket' => 'Paket belum memiliki penugasan kurir aktif. Silakan tugaskan kurir terlebih dahulu.',
+                    ]);
+                }
+
+                // Mengunci data kurir sebelum memeriksa kapasitas.
+                $kurir = Kurir::whereKey($penugasanAktif->kurir_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Menghitung paket Dikirim yang masih ditangani kurir.
+                $jumlahPaketAktif = $kurir->penugasan()
+                    ->whereNull('tanggal_selesai')
+                    ->whereHas('paket', function ($query) {
+                        $query->where('status_paket', 'Dikirim');
+                    })
+                    ->count();
+
+                // Menolak pengiriman jika kurir sudah menangani 20 paket.
+                if ($jumlahPaketAktif >= 20) {
+                    throw ValidationException::withMessages([
+                        'status_paket' => 'Kurir sudah menangani maksimal 20 paket Dikirim. Paket belum dapat dikirim.',
                     ]);
                 }
             }
