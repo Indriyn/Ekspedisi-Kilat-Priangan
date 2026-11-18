@@ -16,9 +16,9 @@ class Pelanggan extends Model
         'nama_pelanggan',
         'no_telepon',
         'alamat',
+        'kota',
     ];
 
-    // Relasi pelanggan dengan paket
     public function paket(): HasMany
     {
         return $this->hasMany(Paket::class, 'pelanggan_id');

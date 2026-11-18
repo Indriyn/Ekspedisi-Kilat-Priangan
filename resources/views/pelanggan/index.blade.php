@@ -13,25 +13,63 @@
     </div>
 
     @if ($role === 'admin')
-        <a href="{{ route('admin.pelanggan.create') }}"
-           class="btn-primary-custom">
-            + Tambah Pelanggan
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="{{ route('admin.pelanggan.import') }}"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-upload"></i>
+                Import CSV
+            </a>
+
+            <a href="{{ route('admin.pelanggan.create') }}"
+               class="btn-primary-custom">
+                + Tambah Pelanggan
+            </a>
+
+        </div>
     @endif
 
 </div>
 
 @if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show">
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
         {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
     </div>
 @endif
 
 @if (session('error'))
-    <div class="alert alert-danger alert-dismissible fade show">
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
+    </div>
+@endif
+
+@if ($errors->any())
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+
+        <ul class="mb-0">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
+
     </div>
 @endif
 
@@ -41,27 +79,29 @@
 
         <div>
             <h6 class="mb-1">Daftar Pelanggan</h6>
-            <p class="mb-0">
+
+            <p class="mb-0 text-muted">
                 Total data: {{ $pelanggan->total() }} pelanggan
             </p>
         </div>
 
-        <form action="{{ url()->current() }}" method="GET"
-              class="d-flex gap-2">
+        <form action="{{ url()->current() }}"
+              method="GET"
+              class="d-flex flex-wrap gap-2">
 
             <input
                 type="text"
                 name="search"
                 class="form-control form-control-sm"
                 placeholder="Cari nama atau telepon..."
-                value="{{ $keyword }}"
+                value="{{ $keyword ?? request('search') }}"
             >
 
             <button type="submit" class="btn-primary-custom">
                 Cari
             </button>
 
-            @if ($keyword)
+            @if (!empty($keyword) || request()->filled('search'))
                 <a href="{{ url()->current() }}"
                    class="btn btn-light border btn-sm">
                     Reset
@@ -82,7 +122,10 @@
                     <th>Nama Pelanggan</th>
                     <th>Nomor Telepon</th>
                     <th>Alamat</th>
-                    <th>Aksi</th>
+
+                    @if ($role === 'admin')
+                        <th>Aksi</th>
+                    @endif
                 </tr>
             </thead>
 
@@ -91,6 +134,7 @@
                 @forelse ($pelanggan as $index => $item)
 
                     <tr>
+
                         <td>
                             {{ $pelanggan->firstItem() + $index }}
                         </td>
@@ -104,21 +148,24 @@
                         </td>
 
                         <td>
-                            {{ $item->alamat }}
+                            {{ $item->alamat ?: '-' }}
                         </td>
 
-                        <td>
-                            <div class="d-flex gap-2">
+                        @if ($role === 'admin')
+                            <td>
+                                <div class="d-flex flex-wrap gap-2">
 
-                                @if ($role === 'admin')
-
-                                    <a href="{{ route('admin.pelanggan.show', $item->id) }}"
-                                       class="btn btn-sm btn-outline-secondary">
+                                    <a
+                                        href="{{ route('admin.pelanggan.show', $item->id) }}"
+                                        class="btn btn-sm btn-outline-secondary"
+                                    >
                                         Detail
                                     </a>
 
-                                    <a href="{{ route('admin.pelanggan.edit', $item->id) }}"
-                                       class="btn btn-sm btn-outline-primary">
+                                    <a
+                                        href="{{ route('admin.pelanggan.edit', $item->id) }}"
+                                        class="btn btn-sm btn-outline-primary"
+                                    >
                                         Edit
                                     </a>
 
@@ -130,29 +177,28 @@
                                         @csrf
                                         @method('DELETE')
 
-                                        <button type="submit"
-                                                class="btn btn-sm btn-outline-danger">
+                                        <button
+                                            type="submit"
+                                            class="btn btn-sm btn-outline-danger"
+                                        >
                                             Hapus
                                         </button>
+
                                     </form>
 
-                                @else
+                                </div>
+                            </td>
+                        @endif
 
-                                    <a href="{{ route('manajer.pelanggan.index') }}"
-                                       class="btn btn-sm btn-outline-secondary">
-                                        Lihat
-                                    </a>
-
-                                @endif
-
-                            </div>
-                        </td>
                     </tr>
 
                 @empty
 
                     <tr>
-                        <td colspan="5" class="text-center py-4 text-muted">
+                        <td
+                            colspan="{{ $role === 'admin' ? 5 : 4 }}"
+                            class="text-center py-4 text-muted"
+                        >
                             Data pelanggan belum tersedia.
                         </td>
                     </tr>
@@ -165,9 +211,13 @@
 
     </div>
 
-    <div class="mt-3">
-        {{ $pelanggan->links() }}
-    </div>
+    @if ($pelanggan->hasPages())
+        <div class="pagination-wrapper mt-4">
+
+            {{ $pelanggan->withQueryString()->onEachSide(1)->links('pagination::bootstrap-5') }}
+
+        </div>
+    @endif
 
 </div>
 

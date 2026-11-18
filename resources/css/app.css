@@ -452,6 +452,11 @@ a {
    9. TABEL DATA PELANGGAN
 ===================================== */
 
+
+/* =====================================
+   9. TABEL DATA PELANGGAN
+===================================== */
+
 .table {
     font-size: 13px;
     color: var(--navy);
@@ -496,13 +501,58 @@ a {
 
 .content-card .pagination {
     margin-bottom: 0;
+    gap: 4px;
+    flex-wrap: wrap;
 }
 
-.content-card .page-link {
+.content-card .pagination .page-link {
     color: var(--primary);
+    border-color: var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    padding: 7px 12px;
+    min-width: 36px;
+    text-align: center;
 }
 
-.content-card .page-item.active .page-link {
+.content-card .pagination .page-link:hover {
+    background: #FAF3ED;
+    color: var(--primary-dark);
+}
+
+.content-card .pagination .page-item.active .page-link {
     background: var(--primary);
     border-color: var(--primary);
+    color: var(--white);
+}
+
+.content-card .pagination .page-item.disabled .page-link {
+    color: #B8B3B0;
+    background: #FAF8F6;
+}
+
+/* Mencegah ikon pagination menjadi terlalu besar */
+.content-card .pagination .page-link svg {
+    width: 14px !important;
+    height: 14px !important;
+    max-width: 14px;
+    max-height: 14px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Menjaga ukuran pagination tetap rapi */
+.pagination-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    overflow-x: auto;
+}
+
+.pagination-wrapper nav {
+    max-width: 100%;
+}
+
+.pagination-wrapper svg {
+    width: 14px !important;
+    height: 14px !important;
 }

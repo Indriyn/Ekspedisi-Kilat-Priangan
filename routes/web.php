@@ -9,6 +9,9 @@ use App\Http\Controllers\PaketController;
 use App\Http\Controllers\CodController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PelangganImportController;
+use App\Http\Controllers\KurirImportController;
+use App\Http\Controllers\PaketHistorisImportController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -29,8 +32,16 @@ Route::get('/tracking', [PublicTrackingController::class, 'index'])
     ->middleware('throttle:30,1')
     ->name('tracking.index');
 
+
 // Admin: memiliki akses CRUD pelanggan
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+
+    // Import CSV pelanggan harus diletakkan sebelum route dinamis.
+    Route::get('/pelanggan/import', [PelangganImportController::class, 'index'])
+        ->name('pelanggan.import');
+
+    Route::post('/pelanggan/import', [PelangganImportController::class, 'import'])
+        ->name('pelanggan.import.process');
 
     Route::get('/pelanggan', [PelangganController::class, 'indexAdmin'])
         ->name('pelanggan.index');
@@ -41,9 +52,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/pelanggan', [PelangganController::class, 'store'])
         ->name('pelanggan.store');
 
-    Route::get('/pelanggan/{pelanggan}', [PelangganController::class, 'show'])
-        ->name('pelanggan.show');
-
     Route::get('/pelanggan/{pelanggan}/edit', [PelangganController::class, 'edit'])
         ->name('pelanggan.edit');
 
@@ -53,6 +61,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])
         ->name('pelanggan.destroy');
 
+    Route::get('/pelanggan/{pelanggan}', [PelangganController::class, 'show'])
+        ->name('pelanggan.show');
+
+    // Route paket
     Route::get('/paket/tambah', [PaketController::class, 'create'])
         ->name('paket.create');
 
@@ -62,14 +74,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/paket/cek-zona', [PaketController::class, 'cekZona'])
         ->name('paket.cek-zona');
 
-    // Daftar seluruh paket.
     Route::get('/paket', [PaketController::class, 'index'])
         ->name('paket.index');
 
-    // Detail paket.
     Route::get('/paket/{paket}', [PaketController::class, 'show'])
         ->name('paket.show');
-    
+
     Route::patch('/paket/{paket}/status', [PaketController::class, 'updateStatus'])
         ->name('paket.update-status');
 
@@ -82,7 +92,20 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::post('/cod/{paket}/setor', [CodController::class, 'setor'])
         ->name('cod.setor');
+
+    Route::get('/kurir/import', [KurirImportController::class, 'index'])
+        ->name('kurir.import');
+
+    Route::post('/kurir/import', [KurirImportController::class, 'import'])
+        ->name('kurir.import.process');
+
+    Route::get('/paket/import-historis', [PaketHistorisImportController::class, 'index'])
+        ->name('paket.import-historis');
+
+    Route::post('/paket/import-historis', [PaketHistorisImportController::class, 'import'])
+        ->name('paket.import-historis.process');
 });
+
 
 // Manajer: hanya dapat melihat data pelanggan
 Route::middleware(['auth', 'role:manajer'])->prefix('manajer')->name('manajer.')->group(function () {

@@ -13,10 +13,20 @@
             </p>
         </div>
 
-        <a href="{{ route('admin.paket.create') }}"
-           class="btn btn-primary-custom">
-            + Input Paket
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a
+                href="{{ route('admin.paket.import-historis') }}"
+                class="btn btn-outline-secondary"
+            >
+                <i class="bi bi-upload"></i>
+                Import Paket Historis
+            </a>
+
+            <a href="{{ route('admin.paket.create') }}"
+            class="btn btn-primary-custom">
+                + Input Paket
+            </a>
+        </div>
     </div>
 
     {{-- PESAN BERHASIL --}}

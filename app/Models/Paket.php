@@ -32,6 +32,7 @@ class Paket extends Model
         'nilai_cod',
         'biaya_cod',
         'jumlah_gagal',
+        'perlu_verifikasi',
         'status_paket',
         'tanggal_masuk',
     ];
@@ -47,6 +48,7 @@ class Paket extends Model
             'nilai_cod' => 'integer',
             'biaya_cod' => 'integer',
             'zona_manual' => 'boolean',
+            'perlu_verifikasi' => 'boolean',
             'tanggal_masuk' => 'date',
         ];
     }
