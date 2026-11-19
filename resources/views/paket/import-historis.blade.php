@@ -7,7 +7,7 @@
         <h4 class="fw-bold mb-1">Import CSV Paket Historis</h4>
 
         <p class="text-muted mb-0">
-            Import data paket historis perusahaan. Resi duplikat
+            Import data paket historis. Resi duplikat
             akan dilewati dan data yang belum lengkap ditandai
             untuk verifikasi.
         </p>

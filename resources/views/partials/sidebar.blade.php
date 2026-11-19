@@ -52,7 +52,8 @@
                 Zona dan Tarif
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('admin.penugasan.index') }}"
+                class="sidebar-link {{ request()->routeIs('admin.penugasan.*') ? 'active' : '' }}">
                 <span class="menu-icon">⇄</span>
                 Penugasan Kurir
             </a>

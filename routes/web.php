@@ -36,13 +36,14 @@ Route::get('/tracking', [PublicTrackingController::class, 'index'])
 // Admin: memiliki akses CRUD pelanggan
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
 
-    // Import CSV pelanggan harus diletakkan sebelum route dinamis.
+    // Import CSV pelanggan.
     Route::get('/pelanggan/import', [PelangganImportController::class, 'index'])
         ->name('pelanggan.import');
 
     Route::post('/pelanggan/import', [PelangganImportController::class, 'import'])
         ->name('pelanggan.import.process');
 
+    // Data pelanggan.
     Route::get('/pelanggan', [PelangganController::class, 'indexAdmin'])
         ->name('pelanggan.index');
 
@@ -64,7 +65,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/pelanggan/{pelanggan}', [PelangganController::class, 'show'])
         ->name('pelanggan.show');
 
-    // Route paket
+    // Route paket.
     Route::get('/paket/tambah', [PaketController::class, 'create'])
         ->name('paket.create');
 
@@ -73,7 +74,19 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::post('/paket/cek-zona', [PaketController::class, 'cekZona'])
         ->name('paket.cek-zona');
+    
+    // Halaman khusus Penugasan Kurir.
+    Route::get('/penugasan', [PaketController::class, 'penugasan'])
+        ->name('penugasan.index');
 
+    // Import CSV paket historis harus sebelum route dinamis {paket}.
+    Route::get('/paket/import-historis', [PaketHistorisImportController::class, 'index'])
+        ->name('paket.import-historis');
+
+    Route::post('/paket/import-historis', [PaketHistorisImportController::class, 'import'])
+        ->name('paket.import-historis.process');
+
+    // Data paket.
     Route::get('/paket', [PaketController::class, 'index'])
         ->name('paket.index');
 
@@ -93,18 +106,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/cod/{paket}/setor', [CodController::class, 'setor'])
         ->name('cod.setor');
 
+    // Import CSV kurir.
     Route::get('/kurir/import', [KurirImportController::class, 'index'])
         ->name('kurir.import');
 
     Route::post('/kurir/import', [KurirImportController::class, 'import'])
         ->name('kurir.import.process');
 
-    Route::get('/paket/import-historis', [PaketHistorisImportController::class, 'index'])
-        ->name('paket.import-historis');
-
-    Route::post('/paket/import-historis', [PaketHistorisImportController::class, 'import'])
-        ->name('paket.import-historis.process');
 });
+
 
 
 // Manajer: hanya dapat melihat data pelanggan

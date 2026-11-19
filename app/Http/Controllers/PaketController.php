@@ -89,6 +89,66 @@ class PaketController extends Controller
         return view('paket.index', compact('paket'));
     }
 
+    // Menampilkan halaman khusus Penugasan Kurir.
+    public function penugasan(Request $request)
+    {
+        $query = Paket::with([
+            'pelanggan',
+            'penugasanTerakhir.kurir.user',
+        ])
+            ->where(function ($q) {
+                $q->where('status_paket', 'Transit')
+                    ->orWhere(function ($subQuery) {
+                        $subQuery->where('status_paket', 'Gagal Kirim')
+                            ->where('jumlah_gagal', 1);
+                    });
+            })
+            ->whereDoesntHave('penugasan', function ($q) {
+                $q->whereNull('tanggal_selesai');
+            });
+
+        // Pencarian nomor resi, penerima, atau kota tujuan.
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_resi', 'like', "%{$search}%")
+                    ->orWhere('nama_penerima', 'like', "%{$search}%")
+                    ->orWhere('kota_tujuan', 'like', "%{$search}%");
+            });
+        }
+
+        $jumlahMenunggu = (clone $query)->count();
+
+        $paket = $query->oldest('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        // Mengambil kurir aktif yang belum mencapai kapasitas.
+        $kurir = Kurir::whereHas('user', function ($q) {
+            $q->where('role', 'kurir')
+                ->where('is_active', true);
+        })
+            ->with('user')
+            ->withCount([
+                'penugasan as jumlah_paket_dikirim' => function ($q) {
+                    $q->whereNull('tanggal_selesai')
+                        ->whereHas('paket', function ($paketQuery) {
+                            $paketQuery->where('status_paket', 'Dikirim');
+                        });
+                },
+            ])
+            ->having('jumlah_paket_dikirim', '<', 20)
+            ->oldest('id')
+            ->get();
+
+        return view('paket.penugasan', compact(
+            'paket',
+            'kurir',
+            'jumlahMenunggu'
+        ));
+    }
+
     public function show(Paket $paket)
     {
         $paket->load([
@@ -131,6 +191,11 @@ class PaketController extends Controller
                 'required',
                 'integer',
                 'exists:kurir,id',
+            ],
+
+            'source' => [
+                'nullable',
+                'in:penugasan',
             ],
         ], [
             'kurir_id.required' => 'Kurir wajib dipilih.',
@@ -219,6 +284,12 @@ class PaketController extends Controller
                 ]);
             }
         });
+
+        if (($validated['source'] ?? null) === 'penugasan') {
+            return redirect()
+                ->route('admin.penugasan.index')
+                ->with('success', 'Kurir berhasil ditugaskan untuk paket ini.');
+        }
 
         return redirect()
             ->route('admin.paket.show', $paket->id)

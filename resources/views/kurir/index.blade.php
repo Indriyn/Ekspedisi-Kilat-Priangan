@@ -370,9 +370,9 @@
     </div>
 
     @if ($kurir->hasPages())
-        <div class="pagination-wrapper mt-4">
-            {{ $kurir->withQueryString()->onEachSide(1)->links('pagination::bootstrap-5') }}
-        </div>
+    <div class="pagination-wrapper mt-4">
+        {{ $kurir->withQueryString()->onEachSide(1)->links('pagination::bootstrap-5') }}
+    </div>
     @endif
 
 </div>
