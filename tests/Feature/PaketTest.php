@@ -11,6 +11,10 @@ use App\Models\Zona;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
+use App\Models\Kurir;
+use App\Models\Penugasan;
+use App\Services\PaketStatusService;
+use Illuminate\Validation\ValidationException;
 
 class PaketTest extends TestCase
 {
@@ -19,6 +23,7 @@ class PaketTest extends TestCase
     protected User $admin;
     protected Pelanggan $pelanggan;
     protected Zona $zona;
+    private int $nomorKurirTest = 0;
 
     protected function setUp(): void
     {
@@ -102,6 +107,70 @@ class PaketTest extends TestCase
             'status_paket' => 'Diterima',
             'tanggal_masuk' => now()->toDateString(),
         ], $tambahan));
+    }
+
+    /**
+     * Membuat akun dan profil kurir untuk pengujian.
+     */
+    private function buatKurir(bool $aktif = true): Kurir
+    {
+        $this->nomorKurirTest++;
+
+        $nomor = str_pad(
+            (string) $this->nomorKurirTest,
+            3,
+            '0',
+            STR_PAD_LEFT
+        );
+
+        $user = User::create([
+            'name' => 'Kurir Pengujian ' . $nomor,
+            'username' => 'kurir_test_' . $nomor,
+            'email' => 'kurir_test_' . $nomor . '@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'kurir',
+            'force_change_password' => false,
+            'is_active' => $aktif,
+        ]);
+
+        return Kurir::create([
+            'user_id' => $user->id,
+            'kode_kurir' => 'KUR-TEST-' . $nomor,
+            'no_telepon' => '081234567' . $nomor,
+            'alamat' => 'Alamat Kurir Pengujian',
+        ]);
+    }
+
+    /**
+     * Membuat penugasan kurir untuk paket pengujian.
+     */
+    private function buatPenugasan(
+        Paket $paket,
+        Kurir $kurir,
+        ?string $tanggalSelesai = null
+    ): Penugasan {
+        return Penugasan::create([
+            'paket_id' => $paket->id,
+            'kurir_id' => $kurir->id,
+            'admin_user_id' => $this->admin->id,
+            'tanggal_penugasan' => now(),
+            'tanggal_selesai' => $tanggalSelesai,
+        ]);
+    }
+
+    /**
+     * Membuat paket dengan status Dikirim dan penugasan aktif.
+     */
+    private function buatPaketDikirim(Kurir $kurir, array $tambahan = []): Paket
+    {
+        $paket = $this->buatPaket(array_merge([
+            'status_paket' => 'Dikirim',
+            'jumlah_gagal' => 0,
+        ], $tambahan));
+
+        $this->buatPenugasan($paket, $kurir);
+
+        return $paket;
     }
 
     /*
@@ -494,5 +563,519 @@ class PaketTest extends TestCase
             1,
             RiwayatStatus::where('paket_id', $paket->id)->count()
         );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PENGUJIAN PENUGASAN KURIR
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_admin_dapat_menugaskan_paket_transit_kepada_kurir(): void
+    {
+        $kurir = $this->buatKurir();
+
+        $paket = $this->buatPaket([
+            'status_paket' => 'Transit',
+        ]);
+
+        $response = $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurir->id,
+            ]
+        );
+
+        $response->assertRedirect(
+            route('admin.paket.show', $paket->id)
+        );
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Dikirim',
+        ]);
+
+        $this->assertDatabaseHas('penugasan', [
+            'paket_id' => $paket->id,
+            'kurir_id' => $kurir->id,
+            'admin_user_id' => $this->admin->id,
+        ]);
+
+        $this->assertDatabaseHas('riwayat_status', [
+            'paket_id' => $paket->id,
+            'actor_user_id' => $this->admin->id,
+            'status' => 'Dikirim',
+        ]);
+    }
+
+    public function test_paket_yang_masih_memiliki_penugasan_aktif_tidak_dapat_ditugaskan_kembali(): void
+    {
+        $kurirPertama = $this->buatKurir();
+        $kurirKedua = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurirPertama);
+
+        $response = $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurirKedua->id,
+            ]
+        );
+
+        $response->assertSessionHasErrors('kurir_id');
+
+        $this->assertDatabaseCount('penugasan', 1);
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Dikirim',
+        ]);
+    }
+
+    public function test_admin_tidak_dapat_menugaskan_paket_kepada_kurir_nonaktif(): void
+    {
+        $kurir = $this->buatKurir(false);
+
+        $paket = $this->buatPaket([
+            'status_paket' => 'Transit',
+        ]);
+
+        $response = $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurir->id,
+            ]
+        );
+
+        $response->assertSessionHasErrors('kurir_id');
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Transit',
+        ]);
+
+        $this->assertDatabaseCount('penugasan', 0);
+    }
+
+    public function test_kurir_yang_sudah_menangani_dua_puluh_paket_tidak_dapat_menerima_penugasan_baru(): void
+    {
+        $kurir = $this->buatKurir();
+
+        foreach (range(1, 20) as $i) {
+            $this->buatPaketDikirim($kurir, [
+                'nomor_resi' => 'TEST-KAPASITAS-' . $i,
+            ]);
+        }
+
+        $paketBaru = $this->buatPaket([
+            'status_paket' => 'Transit',
+        ]);
+
+        $response = $this->post(
+            route('admin.paket.assign-kurir', $paketBaru->id),
+            [
+                'kurir_id' => $kurir->id,
+            ]
+        );
+
+        $response->assertSessionHasErrors('kurir_id');
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paketBaru->id,
+            'status_paket' => 'Transit',
+        ]);
+
+        $this->assertDatabaseCount('penugasan', 20);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PENGUJIAN GAGAL KIRIM
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_kurir_dapat_melaporkan_gagal_kirim_pertama(): void
+    {
+        $kurir = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurir);
+
+        $service = app(PaketStatusService::class);
+
+        $service->gagalKirim(
+            $paket,
+            'Penerima tidak berada di alamat.',
+            $kurir->user_id
+        );
+
+        $paket->refresh();
+
+        $this->assertSame('Gagal Kirim', $paket->status_paket);
+        $this->assertSame(1, (int) $paket->jumlah_gagal);
+
+        $penugasan = Penugasan::where('paket_id', $paket->id)
+            ->firstOrFail();
+
+        $this->assertNotNull($penugasan->tanggal_selesai);
+
+        $this->assertDatabaseHas('riwayat_status', [
+            'paket_id' => $paket->id,
+            'actor_user_id' => $kurir->user_id,
+            'status' => 'Gagal Kirim',
+            'catatan' => 'Penerima tidak berada di alamat.',
+        ]);
+    }
+
+    public function test_kurir_yang_bukan_petugas_paket_tidak_dapat_melaporkan_gagal_kirim(): void
+    {
+        $kurirDitugaskan = $this->buatKurir();
+        $kurirLain = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurirDitugaskan);
+
+        $service = app(PaketStatusService::class);
+
+        try {
+            $service->gagalKirim(
+                $paket,
+                'Percobaan gagal oleh kurir lain.',
+                $kurirLain->user_id
+            );
+
+            $this->fail('Kurir yang tidak ditugaskan seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'status_paket',
+                $exception->errors()
+            );
+        }
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Dikirim',
+            'jumlah_gagal' => 0,
+        ]);
+    }
+
+    public function test_gagal_kirim_wajib_memiliki_catatan(): void
+    {
+        $kurir = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurir);
+
+        $service = app(PaketStatusService::class);
+
+        try {
+            $service->gagalKirim(
+                $paket,
+                '   ',
+                $kurir->user_id
+            );
+
+            $this->fail('Catatan gagal kirim seharusnya wajib diisi.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'catatan',
+                $exception->errors()
+            );
+        }
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Dikirim',
+            'jumlah_gagal' => 0,
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PENGUJIAN PENUGASAN ULANG
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_paket_gagal_kirim_pertama_dapat_ditugaskan_ulang(): void
+    {
+        $kurirPertama = $this->buatKurir();
+        $kurirKedua = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurirPertama);
+
+        // Kurir pertama melaporkan gagal kirim.
+        app(PaketStatusService::class)->gagalKirim(
+            $paket,
+            'Penerima tidak berada di tempat.',
+            $kurirPertama->user_id
+        );
+
+        $paket->refresh();
+
+        $this->assertSame('Gagal Kirim', $paket->status_paket);
+        $this->assertSame(1, (int) $paket->jumlah_gagal);
+
+        // Admin menugaskan ulang kepada kurir kedua.
+        $response = $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurirKedua->id,
+            ]
+        );
+
+        $response->assertRedirect(
+            route('admin.paket.show', $paket->id)
+        );
+
+        $paket->refresh();
+
+        $this->assertSame('Dikirim', $paket->status_paket);
+
+        $this->assertDatabaseCount('penugasan', 2);
+
+        $this->assertDatabaseHas('penugasan', [
+            'paket_id' => $paket->id,
+            'kurir_id' => $kurirPertama->id,
+        ]);
+
+        $this->assertDatabaseHas('penugasan', [
+            'paket_id' => $paket->id,
+            'kurir_id' => $kurirKedua->id,
+            'tanggal_selesai' => null,
+        ]);
+    }
+
+    public function test_gagal_kirim_kedua_tetap_berstatus_gagal_kirim(): void
+    {
+        $kurirPertama = $this->buatKurir();
+        $kurirKedua = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurirPertama);
+
+        $service = app(PaketStatusService::class);
+
+        // Kegagalan pertama.
+        $service->gagalKirim(
+            $paket,
+            'Penerima tidak ada.',
+            $kurirPertama->user_id
+        );
+
+        // Admin menugaskan ulang.
+        $response = $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurirKedua->id,
+            ]
+        );
+
+        $response->assertRedirect(
+            route('admin.paket.show', $paket->id)
+        );
+
+        // Kegagalan kedua oleh kurir kedua.
+        $service->gagalKirim(
+            $paket,
+            'Pengiriman kedua tetap gagal.',
+            $kurirKedua->user_id
+        );
+
+        $paket->refresh();
+
+        $this->assertSame('Gagal Kirim', $paket->status_paket);
+        $this->assertSame(2, (int) $paket->jumlah_gagal);
+
+        $this->assertDatabaseCount('riwayat_status', 3);
+
+        $this->assertDatabaseHas('riwayat_status', [
+            'paket_id' => $paket->id,
+            'status' => 'Gagal Kirim',
+            'catatan' => 'Pengiriman kedua tetap gagal.',
+        ]);
+    }
+
+    public function test_paket_yang_gagal_kirim_dua_kali_tidak_dapat_ditugaskan_ulang(): void
+    {
+        $kurirPertama = $this->buatKurir();
+        $kurirKedua = $this->buatKurir();
+        $kurirKetiga = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurirPertama);
+
+        $service = app(PaketStatusService::class);
+
+        // Gagal kirim pertama.
+        $service->gagalKirim(
+            $paket,
+            'Percobaan pertama gagal.',
+            $kurirPertama->user_id
+        );
+
+        // Penugasan ulang.
+        $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurirKedua->id,
+            ]
+        );
+
+        // Gagal kirim kedua.
+        $service->gagalKirim(
+            $paket,
+            'Percobaan kedua gagal.',
+            $kurirKedua->user_id
+        );
+
+        // Admin mencoba menugaskan ulang untuk ketiga kalinya.
+        $response = $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurirKetiga->id,
+            ]
+        );
+
+        $response->assertSessionHasErrors('kurir_id');
+
+        $paket->refresh();
+
+        $this->assertSame('Gagal Kirim', $paket->status_paket);
+        $this->assertSame(2, (int) $paket->jumlah_gagal);
+
+        $this->assertDatabaseCount('penugasan', 2);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PENGUJIAN STATUS RETUR
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_admin_dapat_mengubah_gagal_kirim_kedua_menjadi_retur(): void
+    {
+        $kurirPertama = $this->buatKurir();
+        $kurirKedua = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurirPertama);
+
+        $service = app(PaketStatusService::class);
+
+        // Gagal kirim pertama.
+        $service->gagalKirim(
+            $paket,
+            'Penerima tidak ada.',
+            $kurirPertama->user_id
+        );
+
+        // Penugasan ulang.
+        $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurirKedua->id,
+            ]
+        );
+
+        // Gagal kirim kedua.
+        $service->gagalKirim(
+            $paket,
+            'Penerima tetap tidak dapat ditemui.',
+            $kurirKedua->user_id
+        );
+
+        // Admin menetapkan Retur.
+        $response = $this->patch(
+            route('admin.paket.update-status', $paket->id),
+            [
+                'status_paket' => 'Retur',
+                'catatan' => 'Paket dikembalikan kepada pengirim.',
+            ]
+        );
+
+        $response->assertRedirect(
+            route('admin.paket.show', $paket->id)
+        );
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Retur',
+            'jumlah_gagal' => 2,
+        ]);
+
+        $this->assertDatabaseHas('riwayat_status', [
+            'paket_id' => $paket->id,
+            'actor_user_id' => $this->admin->id,
+            'status' => 'Retur',
+            'catatan' => 'Paket dikembalikan kepada pengirim.',
+        ]);
+    }
+
+    public function test_admin_tidak_dapat_mengubah_gagal_kirim_pertama_menjadi_retur(): void
+    {
+        $kurir = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurir);
+
+        app(PaketStatusService::class)->gagalKirim(
+            $paket,
+            'Penerima tidak ada.',
+            $kurir->user_id
+        );
+
+        $response = $this->patch(
+            route('admin.paket.update-status', $paket->id),
+            [
+                'status_paket' => 'Retur',
+                'catatan' => 'Paket dikembalikan.',
+            ]
+        );
+
+        $response->assertSessionHasErrors('status_paket');
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Gagal Kirim',
+            'jumlah_gagal' => 1,
+        ]);
+    }
+
+    public function test_admin_wajib_mengisi_catatan_saat_menetapkan_retur(): void
+    {
+        $kurirPertama = $this->buatKurir();
+        $kurirKedua = $this->buatKurir();
+
+        $paket = $this->buatPaketDikirim($kurirPertama);
+
+        $service = app(PaketStatusService::class);
+
+        $service->gagalKirim(
+            $paket,
+            'Gagal pertama.',
+            $kurirPertama->user_id
+        );
+
+        $this->post(
+            route('admin.paket.assign-kurir', $paket->id),
+            [
+                'kurir_id' => $kurirKedua->id,
+            ]
+        );
+
+        $service->gagalKirim(
+            $paket,
+            'Gagal kedua.',
+            $kurirKedua->user_id
+        );
+
+        $response = $this->patch(
+            route('admin.paket.update-status', $paket->id),
+            [
+                'status_paket' => 'Retur',
+                'catatan' => '   ',
+            ]
+        );
+
+        $response->assertSessionHasErrors('catatan');
+
+        $this->assertDatabaseHas('paket', [
+            'id' => $paket->id,
+            'status_paket' => 'Gagal Kirim',
+            'jumlah_gagal' => 2,
+        ]);
     }
 }

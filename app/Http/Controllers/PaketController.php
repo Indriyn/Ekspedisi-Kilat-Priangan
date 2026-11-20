@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
 
 class PaketController extends Controller
 { 
-    // Mengubah status paket menggunakan PaketStatusService.
+    
     public function updateStatus(
         Request $request,
         Paket $paket,
@@ -28,9 +28,8 @@ class PaketController extends Controller
         $validated = $request->validate([
             'status_paket' => [
                 'required',
-                Rule::in(['Transit', 'Dikirim']),
+                Rule::in(['Transit', 'Retur']),
             ],
-
             'catatan' => [
                 'nullable',
                 'string',
@@ -42,7 +41,6 @@ class PaketController extends Controller
             'catatan.max' => 'Catatan maksimal 500 karakter.',
         ]);
 
-        // Menyerahkan proses perubahan status kepada Service.
         $statusService->ubahStatus(
             $paket,
             $validated['status_paket'],
@@ -184,6 +182,7 @@ class PaketController extends Controller
         return view('paket.show', compact('paket', 'kurir'));
     }
 
+    
     public function assignKurir(Request $request, Paket $paket)
     {
         $validated = $request->validate([
@@ -192,7 +191,6 @@ class PaketController extends Controller
                 'integer',
                 'exists:kurir,id',
             ],
-
             'source' => [
                 'nullable',
                 'in:penugasan',
@@ -203,7 +201,6 @@ class PaketController extends Controller
         ]);
 
         DB::transaction(function () use ($paket, $validated) {
-
             $paketTerkunci = Paket::whereKey($paket->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -269,20 +266,21 @@ class PaketController extends Controller
                 'tanggal_selesai' => null,
             ]);
 
-            // Jika penugasan ulang, paket kembali menjadi Dikirim.
-            if ($penugasanUlang) {
-                $paketTerkunci->update([
-                    'status_paket' => 'Dikirim',
-                ]);
+            // Penugasan pertama dan penugasan ulang sama-sama
+            // mengubah status paket menjadi Dikirim.
+            $paketTerkunci->update([
+                'status_paket' => 'Dikirim',
+            ]);
 
-                RiwayatStatus::create([
-                    'paket_id' => $paketTerkunci->id,
-                    'actor_user_id' => Auth::id(),
-                    'status' => 'Dikirim',
-                    'catatan' => 'Paket dikirim ulang setelah penugasan kurir baru.',
-                    'created_at' => now(),
-                ]);
-            }
+            RiwayatStatus::create([
+                'paket_id' => $paketTerkunci->id,
+                'actor_user_id' => Auth::id(),
+                'status' => 'Dikirim',
+                'catatan' => $penugasanUlang
+                    ? 'Paket dikirim ulang setelah penugasan kurir baru.'
+                    : 'Paket ditugaskan kepada kurir dan mulai dikirim.',
+                'created_at' => now(),
+            ]);
         });
 
         if (($validated['source'] ?? null) === 'penugasan') {

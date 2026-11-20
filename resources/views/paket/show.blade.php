@@ -118,7 +118,13 @@
 
 
     {{-- FORM PERUBAHAN STATUS PAKET --}}
-    @if (in_array($paket->status_paket, ['Diterima', 'Transit']))
+    @if (
+        $paket->status_paket === 'Diterima' ||
+        (
+            $paket->status_paket === 'Gagal Kirim' &&
+            $paket->jumlah_gagal >= 2
+        )
+    )
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-white py-3">
                 <strong>Pengelolaan Status Paket</strong>
@@ -139,15 +145,16 @@
                             @if ($paket->status_paket === 'Diterima')
                                 <input type="hidden" name="status_paket" value="Transit">
                                 <input type="text" class="form-control" value="Transit" readonly>
-                            @elseif ($paket->status_paket === 'Transit')
-                                <input type="hidden" name="status_paket" value="Dikirim">
-                                <input type="text" class="form-control" value="Dikirim" readonly>
+                            @else
+                                <input type="hidden" name="status_paket" value="Retur">
+                                <input type="text" class="form-control" value="Retur" readonly>
                             @endif
                         </div>
 
                         <div class="col-md-7">
                             <label for="catatan" class="form-label fw-semibold">
-                                Catatan <span class="text-muted fw-normal">(Opsional)</span>
+                                Catatan
+                                <span class="text-danger">*</span>
                             </label>
 
                             <input type="text"
@@ -155,7 +162,8 @@
                                 id="catatan"
                                 class="form-control"
                                 maxlength="500"
-                                placeholder="Masukkan catatan perubahan status">
+                                placeholder="Masukkan alasan perubahan status"
+                                required>
                         </div>
 
                         <div class="col-12">
