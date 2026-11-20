@@ -1078,4 +1078,39 @@ class PaketTest extends TestCase
             'jumlah_gagal' => 2,
         ]);
     }
+
+
+    public function test_ongkir_paket_lama_tidak_berubah_setelah_tarif_diperbarui(): void
+    {
+        $data = $this->dataPaket([
+            'berat_aktual' => '1',
+            'jenis_layanan' => 'Reguler',
+        ]);
+
+        $this->post(
+            route('admin.paket.validasi'),
+            array_merge($data, ['aksi' => 'simpan'])
+        );
+
+        $paket = Paket::firstOrFail();
+
+        $this->assertSame(8000, $paket->tarif_per_kg_snapshot);
+        $this->assertSame(8000, $paket->ongkir);
+
+        // Tarif baru berlaku mulai besok.
+        Tarif::create([
+            'zona_id' => $this->zona->id,
+            'harga_per_kg' => 12000,
+            'berlaku_mulai' => now()->addDay()->toDateString(),
+            'berlaku_sampai' => null,
+            'created_by' => $this->admin->id,
+        ]);
+
+        // Nilai paket lama harus tetap sama.
+        $paket->refresh();
+
+        $this->assertSame(8000, $paket->tarif_per_kg_snapshot);
+        $this->assertSame(8000, $paket->ongkir);
+    }
+
 }

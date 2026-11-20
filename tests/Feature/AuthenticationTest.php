@@ -118,6 +118,26 @@ class AuthenticationTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_manajer_tidak_dapat_mengakses_fitur_khusus_admin(): void
+    {
+        $user = $this->buatUser('manajer');
+
+        $routes = [
+            '/admin/paket',
+            '/admin/pelanggan',
+            '/admin/kurir',
+            '/admin/cod',
+            '/admin/penugasan',
+            '/admin/tarif',
+        ];
+
+        foreach ($routes as $route) {
+            $this->actingAs($user)
+                ->get($route)
+                ->assertForbidden();
+        }
+    }
+
     public function test_pengunjung_tidak_dapat_membuka_dashboard(): void
     {
         $response = $this->get(route('admin.dashboard'));
