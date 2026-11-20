@@ -122,6 +122,12 @@
 
     <nav class="sidebar-menu">
 
+        <a href="{{ route('password.edit') }}"
+        class="sidebar-link {{ request()->routeIs('password.edit') ? 'active' : '' }}">
+            <span class="menu-icon">⚙</span>
+            Ganti Password
+        </a>
+
         <form action="{{ route('logout') }}" method="POST">
             @csrf
 

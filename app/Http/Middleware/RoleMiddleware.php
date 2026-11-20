@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
@@ -14,15 +15,35 @@ class RoleMiddleware
         string ...$roles
     ): Response {
 
-        // Mengambil pengguna yang sedang login.
         $user = $request->user();
 
-        // Memeriksa apakah role pengguna diizinkan.
-        if (!$user || !in_array($user->role, $roles, true)) {
-            abort(403, 'Kamu tidak memiliki hak akses ke halaman ini.');
+        // Memastikan pengguna sudah login.
+        if (!$user) {
+            return redirect()->route('login');
         }
 
-        // Jika role sesuai, lanjutkan ke halaman tujuan.
+        // Akun nonaktif tidak boleh menggunakan sesi lama.
+        if (!$user->is_active) {
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->withErrors([
+                    'username' => 'Akun kamu sedang tidak aktif.',
+                ]);
+        }
+
+        // Memastikan role sesuai dengan halaman.
+        if (!in_array($user->role, $roles, true)) {
+            abort(
+                403,
+                'Kamu tidak memiliki hak akses ke halaman ini.'
+            );
+        }
+
         return $next($request);
     }
 }

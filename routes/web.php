@@ -12,6 +12,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PelangganImportController;
 use App\Http\Controllers\KurirImportController;
 use App\Http\Controllers\PaketHistorisImportController;
+use App\Http\Controllers\Auth\PasswordController;
 
 // Halaman utama diarahkan ke login.
 Route::get('/', function () {
@@ -26,6 +27,17 @@ Route::get('/login', [LoginController::class, 'showLoginForm'])
 Route::post('/login', [LoginController::class, 'login'])
     ->middleware('throttle:5,1')
     ->name('login.process');
+
+// Ganti password Admin dan Manajer.
+Route::middleware('auth')->group(function () {
+
+    Route::get('/ganti-password', [PasswordController::class, 'edit'])
+        ->name('password.edit');
+
+    Route::put('/ganti-password', [PasswordController::class, 'update'])
+        ->name('password.update');
+
+});
 
 // Halaman cek resi publik tanpa login.
 Route::get('/tracking', [PublicTrackingController::class, 'index'])
