@@ -195,4 +195,81 @@ class PaketStatusService
             ]);
         });
     }
+
+    /**
+     * Mencatat keberhasilan pengiriman oleh Kurir yang ditugaskan.
+     */
+    public function terkirim(
+        Paket $paket,
+        int $actorUserId,
+        ?string $catatan = null
+    ): void {
+        DB::transaction(function () use (
+            $paket,
+            $actorUserId,
+            $catatan
+        ) {
+            $paketTerkunci = Paket::whereKey($paket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $aktor = User::findOrFail($actorUserId);
+
+            if (
+                $aktor->role !== 'kurir' ||
+                !$aktor->is_active ||
+                $aktor->force_change_password
+            ) {
+                throw ValidationException::withMessages([
+                    'status_paket' => 'Akun Kurir tidak memiliki izin menyelesaikan pengiriman.',
+                ]);
+            }
+
+            if ($paketTerkunci->status_paket !== 'Dikirim') {
+                throw ValidationException::withMessages([
+                    'status_paket' => 'Paket hanya dapat ditandai Terkirim jika berstatus Dikirim.',
+                ]);
+            }
+
+            $kurir = Kurir::where('user_id', $actorUserId)
+                ->first();
+
+            if (!$kurir) {
+                throw ValidationException::withMessages([
+                    'status_paket' => 'Profil Kurir tidak ditemukan.',
+                ]);
+            }
+
+            $penugasanAktif = $paketTerkunci->penugasan()
+                ->where('kurir_id', $kurir->id)
+                ->whereNull('tanggal_selesai')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$penugasanAktif) {
+                throw ValidationException::withMessages([
+                    'status_paket' => 'Paket ini tidak ditugaskan kepada akun Kurir yang sedang login.',
+                ]);
+            }
+
+            $penugasanAktif->update([
+                'tanggal_selesai' => now(),
+            ]);
+
+            $paketTerkunci->update([
+                'status_paket' => 'Terkirim',
+            ]);
+
+            RiwayatStatus::create([
+                'paket_id' => $paketTerkunci->id,
+                'actor_user_id' => $actorUserId,
+                'status' => 'Terkirim',
+                'catatan' => trim($catatan ?? '') !== ''
+                    ? trim($catatan)
+                    : 'Paket berhasil diterima oleh penerima.',
+                'created_at' => now(),
+            ]);
+        });
+    }
+
 }
