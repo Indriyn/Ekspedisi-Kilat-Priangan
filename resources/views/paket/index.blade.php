@@ -124,8 +124,22 @@
                             {{ $paket->firstItem() + $index }}
                         </td>
 
-                        <td class="fw-semibold">
-                            {{ $item->nomor_resi }}
+                        <td>
+                            <div class="fw-semibold">
+                                {{ $item->nomor_resi }}
+                            </div>
+
+                            @if ($item->perlu_verifikasi)
+                                <span class="badge bg-warning text-dark mt-1">
+                                    Perlu Verifikasi
+                                </span>
+                            @endif
+
+                            @if ($item->zona_manual)
+                                <span class="badge bg-secondary mt-1">
+                                    Zona Manual
+                                </span>
+                            @endif
                         </td>
 
                         <td>
@@ -137,11 +151,15 @@
                         </td>
 
                         <td>
-                            {{ $item->berat_tagih }} kg
+                            {{ $item->berat_tagih !== null
+                                ? number_format((float) $item->berat_tagih, 2, ',', '.') . ' kg'
+                                : 'Belum diketahui' }}
                         </td>
 
                         <td>
-                            Rp{{ number_format($item->ongkir, 0, ',', '.') }}
+                            {{ $item->ongkir !== null
+                                ? 'Rp' . number_format($item->ongkir, 0, ',', '.')
+                                : 'Belum dihitung' }}
                         </td>
 
                         <td>

@@ -46,7 +46,7 @@
         </div>
 
         <a href="{{ route('admin.paket.index') }}"
-           class="btn btn-outline-secondary">
+            class="btn btn-outline-secondary">
             Kembali
         </a>
 
@@ -101,7 +101,7 @@
                 <div class="col-md-6">
                     <small class="text-muted">Zona Pengiriman</small>
                     <div>
-                        {{ $paket->zona->nama_zona ?? 'Zona tidak tersedia' }}
+                        {{ $paket->zona->nama_zona ?? 'Belum ditentukan' }}
 
                         @if ($paket->zona_manual)
                             <span class="badge bg-warning text-dark">
@@ -111,11 +111,22 @@
                     </div>
                 </div>
 
+                @if ($paket->perlu_verifikasi)
+                    <div class="col-12">
+                        <div class="alert alert-warning mb-0">
+                            <strong>Perlu Verifikasi</strong>
+                            <p class="mb-0">
+                                Data paket historis belum lengkap. Periksa kembali berat
+                                dan zona pengiriman sebelum menggunakan data biaya.
+                            </p>
+                        </div>
+                    </div>
+                @endif
+
             </div>
 
         </div>
     </div>
-
 
     {{-- FORM PERUBAHAN STATUS PAKET --}}
     @if (
@@ -177,7 +188,6 @@
         </div>
     @endif
 
-
     {{-- INFORMASI PENGIRIM DAN PENERIMA --}}
     <div class="row g-4 mb-4">
 
@@ -234,7 +244,7 @@
 
                     <p class="mb-0">
                         <small class="text-muted">Alamat Tujuan</small><br>
-                        {{ $paket->alamat_tujuan }}
+                        {{ $paket->alamat_tujuan ?? 'Belum tersedia' }}
                     </p>
 
                 </div>
@@ -258,39 +268,51 @@
 
                 <div class="col-md-4">
                     <small class="text-muted">Berat Aktual</small>
-                    <div>{{ number_format($paket->berat_aktual, 2, ',', '.') }} kg</div>
+                    <div>
+                        {{ $paket->berat_aktual !== null
+                            ? number_format((float) $paket->berat_aktual, 2, ',', '.') . ' kg'
+                            : 'Belum diketahui' }}
+                    </div>
                 </div>
 
                 <div class="col-md-4">
                     <small class="text-muted">Berat Tagih</small>
-                    <div>{{ $paket->berat_tagih }} kg</div>
+                    <div>
+                        {{ $paket->berat_tagih !== null
+                            ? number_format((float) $paket->berat_tagih, 2, ',', '.') . ' kg'
+                            : 'Belum diketahui' }}
+                    </div>
                 </div>
 
                 <div class="col-md-4">
                     <small class="text-muted">Tarif per Kg</small>
                     <div>
-                        Rp{{ number_format($paket->tarif_per_kg_snapshot, 0, ',', '.') }}
+                        {{ $paket->tarif_per_kg_snapshot !== null
+                            ? 'Rp' . number_format($paket->tarif_per_kg_snapshot, 0, ',', '.')
+                            : 'Belum dihitung' }}
                     </div>
                 </div>
 
                 <div class="col-md-4">
                     <small class="text-muted">Ongkir</small>
                     <div>
-                        Rp{{ number_format($paket->ongkir, 0, ',', '.') }}
+                        {{ $paket->ongkir !== null
+                            ? 'Rp' . number_format($paket->ongkir, 0, ',', '.')
+                            : 'Belum dihitung' }}
                     </div>
                 </div>
 
                 <div class="col-md-4">
                     <small class="text-muted">Nilai COD</small>
                     <div>
-                        Rp{{ number_format($paket->nilai_cod, 0, ',', '.') }}
+                        Rp{{ number_format($paket->nilai_cod ?? 0, 0, ',', '.') }}
                     </div>
                 </div>
 
                 <div class="col-md-4">
                     <small class="text-muted">Biaya COD</small>
                     <div>
-                        Rp{{ number_format($paket->biaya_cod, 0, ',', '.') }}
+                        Rp{{ number_format($paket->biaya_cod ?? 0, 0, ',', '.') }}
                     </div>
                 </div>
 
