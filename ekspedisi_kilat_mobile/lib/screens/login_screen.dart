@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/kurir_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import 'change_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -58,7 +59,25 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      _showLoginSuccess(result);
+      if (result.forceChangePassword) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ChangePasswordScreen(
+              isFirstChange: true,
+              onSuccess: () {
+                Navigator.pop(context);
+
+                _showMessage(
+                  'Password berhasil diubah. Silakan login kembali.',
+                );
+              },
+            ),
+          ),
+        );
+      } else {
+        _showLoginSuccess(result);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
 

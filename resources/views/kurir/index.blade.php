@@ -141,6 +141,7 @@
                     <th>Status Akun</th>
 
                     @if (auth()->user()->role === 'admin')
+                        <th>Status Password</th>
                         <th>Aksi</th>
                     @endif
                 </tr>
@@ -185,6 +186,20 @@
                                 </span>
                             @endif
                         </td>
+
+                        @if (auth()->user()->role === 'admin')
+                            <td>
+                                @if ($item->user?->force_change_password)
+                                    <span class="badge bg-warning text-dark">
+                                        Wajib Ganti Password
+                                    </span>
+                                @else
+                                    <span class="badge bg-success">
+                                        Sudah Diperbarui
+                                    </span>
+                                @endif
+                            </td>
+                        @endif
 
                         @if (auth()->user()->role === 'admin')
 
@@ -354,7 +369,7 @@
 
                     <tr>
                         <td
-                            colspan="{{ auth()->user()->role === 'admin' ? 7 : 6 }}"
+                            colspan="{{ auth()->user()->role === 'admin' ? 8 : 6 }}"
                             class="text-center text-muted py-4"
                         >
                             Belum ada data kurir.
