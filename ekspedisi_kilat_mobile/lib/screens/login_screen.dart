@@ -4,6 +4,7 @@ import '../models/kurir_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import 'change_password_screen.dart';
+import 'dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -76,7 +77,14 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       } else {
-        _showLoginSuccess(result);
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DashboardScreen(
+              kurir: result.kurir,
+            ),
+          ),
+        );
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -93,43 +101,6 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
-  }
-
-  // Menampilkan informasi setelah login berhasil.
-  void _showLoginSuccess(LoginDataModel result) {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return AlertDialog(
-          icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
-          title: const Text('Login Berhasil'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Selamat datang, ${result.kurir.nama}.'),
-              const SizedBox(height: 12),
-              Text('Kode Kurir: ${result.kurir.kodeKurir}'),
-              const SizedBox(height: 12),
-              Text(
-                result.forceChangePassword
-                    ? 'Kamu wajib mengganti password sementara.'
-                    : 'Autentikasi kurir berhasil.',
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Mengerti'),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   // Menampilkan pesan kesalahan atau informasi.
