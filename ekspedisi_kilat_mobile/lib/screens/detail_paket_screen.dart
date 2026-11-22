@@ -7,14 +7,10 @@ import '../services/paket_service.dart';
 class DetailPaketScreen extends StatefulWidget {
   final int paketId;
 
-  const DetailPaketScreen({
-    super.key,
-    required this.paketId,
-  });
+  const DetailPaketScreen({super.key, required this.paketId});
 
   @override
-  State<DetailPaketScreen> createState() =>
-      _DetailPaketScreenState();
+  State<DetailPaketScreen> createState() => _DetailPaketScreenState();
 }
 
 class _DetailPaketScreenState extends State<DetailPaketScreen> {
@@ -26,14 +22,13 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
   PaketModel? _paket;
   bool _isLoading = true;
   String? _errorMessage;
+  bool _isSubmittingStatus = false;
 
   @override
   void initState() {
     super.initState();
 
-    _paketService = PaketService(
-      apiService: ApiService(),
-    );
+    _paketService = PaketService(apiService: ApiService());
 
     _loadDetail();
   }
@@ -51,9 +46,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
     });
 
     try {
-      final result = await _paketService.getDetailPaket(
-        widget.paketId,
-      );
+      final result = await _paketService.getDetailPaket(widget.paketId);
 
       if (!mounted) return;
 
@@ -78,6 +71,170 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
     }
   }
 
+  Future<String?> _showCatatanDialog({required bool wajib}) async {
+    final controller = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(wajib ? 'Laporkan Gagal Kirim' : 'Konfirmasi Terkirim'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            maxLines: 3,
+            maxLength: 500,
+            decoration: InputDecoration(
+              hintText: wajib
+                  ? 'Jelaskan alasan paket gagal dikirim.'
+                  : 'Catatan tambahan (opsional).',
+              border: const OutlineInputBorder(),
+            ),
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (wajib && text.isEmpty) return 'Catatan wajib diisi.';
+              if (text.length > 500) return 'Maksimal 500 karakter.';
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, controller.text.trim());
+              }
+            },
+            child: Text(wajib ? 'Kirim Laporan' : 'Konfirmasi'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _konfirmasiTerkirim() async {
+    final catatan = await _showCatatanDialog(wajib: false);
+    if (catatan == null || !mounted) return;
+
+    setState(() => _isSubmittingStatus = true);
+    try {
+      await _paketService.konfirmasiTerkirim(
+        paketId: widget.paketId,
+        catatan: catatan.isEmpty ? null : catatan,
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) _showStatusMessage(e.message, isError: true);
+    } catch (_) {
+      if (mounted) {
+        _showStatusMessage(
+          'Gagal mengonfirmasi paket terkirim.',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmittingStatus = false);
+    }
+  }
+
+  Future<void> _laporkanGagalKirim() async {
+    final catatan = await _showCatatanDialog(wajib: true);
+    if (catatan == null || !mounted) return;
+
+    setState(() => _isSubmittingStatus = true);
+    try {
+      await _paketService.laporkanGagalKirim(
+        paketId: widget.paketId,
+        catatan: catatan,
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) _showStatusMessage(e.message, isError: true);
+    } catch (_) {
+      if (mounted) {
+        _showStatusMessage('Gagal mencatat pengiriman gagal.', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmittingStatus = false);
+    }
+  }
+
+  void _showStatusMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _buildAksiPengiriman() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: Colors.grey.shade100),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Tindakan Pengiriman',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF26334D),
+            ),
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            'Pilih tindakan sesuai hasil pengiriman paket.',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+          const SizedBox(height: 15),
+          ElevatedButton.icon(
+            onPressed: _isSubmittingStatus ? null : _konfirmasiTerkirim,
+            icon: const Icon(Icons.check_circle_outline),
+            label: const Text('Konfirmasi Terkirim'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2E7D32),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+            ),
+          ),
+          const SizedBox(height: 9),
+          OutlinedButton.icon(
+            onPressed: _isSubmittingStatus ? null : _laporkanGagalKirim,
+            icon: const Icon(Icons.warning_amber_rounded),
+            label: const Text('Gagal Kirim'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red,
+              side: BorderSide(color: Colors.red.shade300),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+            ),
+          ),
+          if (_isSubmittingStatus) ...[
+            const SizedBox(height: 12),
+            const Center(child: CircularProgressIndicator(color: primaryColor)),
+          ],
+        ],
+      ),
+    );
+  }
+
   String _formatRupiah(num value) {
     final nominal = value.round().toString();
 
@@ -92,9 +249,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
   String _formatAngka(double? value, {String suffix = ''}) {
     if (value == null) return '-';
 
-    return '${value.toStringAsFixed(
-      value % 1 == 0 ? 0 : 2,
-    )}$suffix';
+    return '${value.toStringAsFixed(value % 1 == 0 ? 0 : 2)}$suffix';
   }
 
   String _formatTanggal(String value) {
@@ -158,9 +313,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: primaryColor,
-        ),
+        child: CircularProgressIndicator(color: primaryColor),
       );
     }
 
@@ -181,6 +334,11 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
 
           const SizedBox(height: 18),
 
+          if (paket.statusPaket == 'Dikirim') ...[
+            _buildAksiPengiriman(),
+            const SizedBox(height: 18),
+          ],
+
           _buildSection(
             title: 'Informasi Penerima',
             icon: Icons.person_outline_rounded,
@@ -188,18 +346,10 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
               _buildInfoRow('Nama penerima', paket.namaPenerima),
               _buildInfoRow(
                 'Nomor telepon',
-                paket.noTeleponPenerima.isEmpty
-                    ? '-'
-                    : paket.noTeleponPenerima,
+                paket.noTeleponPenerima.isEmpty ? '-' : paket.noTeleponPenerima,
               ),
-              _buildInfoRow(
-                'Kota tujuan',
-                paket.kotaTujuan,
-              ),
-              _buildInfoRow(
-                'Alamat tujuan',
-                paket.alamatTujuan,
-              ),
+              _buildInfoRow('Kota tujuan', paket.kotaTujuan),
+              _buildInfoRow('Alamat tujuan', paket.alamatTujuan),
             ],
           ),
 
@@ -217,20 +367,12 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
                 'Berat tagih',
                 _formatAngka(paket.beratTagih, suffix: ' kg'),
               ),
-              _buildInfoRow(
-                'Jenis layanan',
-                paket.jenisLayanan ?? '-',
-              ),
+              _buildInfoRow('Jenis layanan', paket.jenisLayanan ?? '-'),
               _buildInfoRow(
                 'Ongkos kirim',
-                paket.ongkir == null
-                    ? '-'
-                    : _formatRupiah(paket.ongkir!),
+                paket.ongkir == null ? '-' : _formatRupiah(paket.ongkir!),
               ),
-              _buildInfoRow(
-                'Tanggal masuk',
-                paket.tanggalMasuk,
-              ),
+              _buildInfoRow('Tanggal masuk', paket.tanggalMasuk),
               _buildInfoRow(
                 'Tanggal penugasan',
                 _formatTanggal(paket.tanggalPenugasan),
@@ -276,10 +418,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
         children: [
           const Text(
             'Nomor Resi',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: Colors.white70, fontSize: 12),
           ),
           const SizedBox(height: 6),
           Text(
@@ -292,10 +431,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
           ),
           const SizedBox(height: 15),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 6,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(20),
@@ -360,10 +496,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
             flex: 5,
             child: Text(
               label,
-              style: const TextStyle(
-                color: Colors.grey,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
           ),
           const SizedBox(width: 8),
@@ -392,9 +525,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFEAF6EC),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: const Color(0xFFD1EAD5),
-        ),
+        border: Border.all(color: const Color(0xFFD1EAD5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,10 +559,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
           const SizedBox(height: 15),
           const Text(
             'Nilai COD',
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 11,
-            ),
+            style: TextStyle(color: Colors.grey, fontSize: 11),
           ),
           const SizedBox(height: 5),
           Text(
@@ -446,9 +574,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
           Divider(color: Colors.green.shade100),
           _buildInfoRow(
             'Biaya COD',
-            paket.biayaCod == null
-                ? '-'
-                : _formatRupiah(paket.biayaCod!),
+            paket.biayaCod == null ? '-' : _formatRupiah(paket.biayaCod!),
           ),
         ],
       ),
@@ -468,11 +594,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.history_rounded,
-                color: primaryColor,
-                size: 21,
-              ),
+              Icon(Icons.history_rounded, color: primaryColor, size: 21),
               SizedBox(width: 9),
               Text(
                 'Riwayat Status Paket',
@@ -488,10 +610,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
           if (riwayat.isEmpty)
             const Text(
               'Belum ada riwayat status paket.',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: Colors.grey, fontSize: 12),
             )
           else
             ...List.generate(riwayat.length, (index) {
@@ -510,9 +629,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
                             width: 13,
                             height: 13,
                             decoration: BoxDecoration(
-                              color: isLast
-                                  ? primaryColor
-                                  : Colors.green,
+                              color: isLast ? primaryColor : Colors.green,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -528,10 +645,7 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
                     ),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(
-                          left: 8,
-                          bottom: 20,
-                        ),
+                        padding: const EdgeInsets.only(left: 8, bottom: 20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -590,19 +704,13 @@ class _DetailPaketScreenState extends State<DetailPaketScreen> {
             const SizedBox(height: 12),
             const Text(
               'Detail Paket Tidak Tersedia',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
             const SizedBox(height: 7),
             Text(
               _errorMessage ?? 'Paket tidak ditemukan.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.grey,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
             const SizedBox(height: 12),
             ElevatedButton.icon(

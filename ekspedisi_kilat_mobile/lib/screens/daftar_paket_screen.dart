@@ -27,6 +27,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
 
   bool _isLoading = true;
   bool _isLoadingMore = false;
+  bool _hasUpdatedPackages = false;
 
   String? _errorMessage;
 
@@ -194,14 +195,20 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
     );
   }
 
-  // Membuka halaman detail paket.
-  void _bukaDetailPaket(PaketModel paket) {
-    Navigator.push(
+  // Membuka detail. Muat ulang daftar jika status paket berubah.
+  Future<void> _bukaDetailPaket(PaketModel paket) async {
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (context) => DetailPaketScreen(paketId: paket.id),
       ),
     );
+
+    if (!mounted || result != true) return;
+
+    _hasUpdatedPackages = true;
+    await _loadPaket();
+    if (mounted) _showMessage('Status paket berhasil diperbarui.');
   }
 
   @override
@@ -215,7 +222,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(context, _hasUpdatedPackages),
           icon: const Icon(Icons.arrow_back_rounded),
           color: _textColor,
         ),
