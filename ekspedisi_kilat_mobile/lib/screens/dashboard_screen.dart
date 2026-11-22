@@ -5,15 +5,15 @@ import '../models/kurir_model.dart';
 import '../models/paket_model.dart';
 import '../services/api_service.dart';
 import '../services/paket_service.dart';
+import '../services/auth_service.dart';
 import 'daftar_paket_screen.dart';
+import 'cod_screen.dart';
+import 'login_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final KurirModel kurir;
 
-  const DashboardScreen({
-    super.key,
-    required this.kurir,
-  });
+  const DashboardScreen({super.key, required this.kurir});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -24,6 +24,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const Color _backgroundColor = Color(0xFFFFFAF5);
 
   late final PaketService _paketService;
+  late final AuthService _authService;
+  bool _isLoggingOut = false;
 
   List<PaketModel> _daftarPaket = [];
   int _totalPaketAktif = 0;
@@ -40,9 +42,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
 
-    _paketService = PaketService(
-      apiService: ApiService(),
-    );
+    _paketService = PaketService(apiService: ApiService());
+    _authService = AuthService(apiService: ApiService());
 
     _loadDashboard();
   }
@@ -50,15 +51,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _paketService.dispose();
+    _authService.dispose();
     super.dispose();
   }
 
   // Memuat data paket dan COD secara bersamaan.
   Future<void> _loadDashboard() async {
-    await Future.wait([
-      _loadPaket(),
-      _loadCod(),
-    ]);
+    await Future.wait([_loadPaket(), _loadCod()]);
   }
 
   Future<void> _loadPaket() async {
@@ -130,6 +129,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  Future<void> _bukaHalamanCod() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const CodScreen()),
+    );
+    if (!mounted) return;
+    await _loadCod();
+  }
+
+  Future<void> _konfirmasiLogout() async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Konfirmasi Logout'),
+        content: const Text('Apakah kamu yakin ingin keluar dari akun kurir?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primaryColor,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi == true && mounted) await _prosesLogout();
+  }
+
+  Future<void> _prosesLogout() async {
+    if (_isLoggingOut) return;
+    setState(() => _isLoggingOut = true);
+
+    String? pesanGagal;
+    try {
+      await _authService.logout();
+    } on ApiException catch (e) {
+      pesanGagal = e.message;
+    } catch (_) {
+      pesanGagal = 'Token lokal dihapus, tetapi server gagal dihubungi.';
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false,
+    );
+
+    if (pesanGagal != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(pesanGagal),
+          backgroundColor: Colors.orange.shade800,
+        ),
+      );
+    }
+  }
+
   Future<void> _refreshDashboard() async {
     await _loadDashboard();
   }
@@ -146,11 +209,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return 'Rp$formatted';
   }
 
-
   @override
   Widget build(BuildContext context) {
-    final double progress =
-    (_totalPaketAktif / 20).clamp(0.0, 1.0).toDouble();
+    final double progress = (_totalPaketAktif / 20).clamp(0.0, 1.0).toDouble();
 
     return Scaffold(
       backgroundColor: _backgroundColor,
@@ -194,15 +255,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                     TextButton(
-                      onPressed: () {
-                        Navigator.push(
+                      onPressed: () async {
+                        final updated = await Navigator.push<bool>(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => DaftarPaketScreen(
-                              kurir: widget.kurir,
-                            ),
+                            builder: (context) =>
+                                DaftarPaketScreen(kurir: widget.kurir),
                           ),
                         );
+                        if (updated == true && mounted) {
+                          await _loadDashboard();
+                        }
                       },
                       child: const Text(
                         'Lihat Semua',
@@ -270,26 +333,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
               SizedBox(height: 2),
               Text(
                 'Priangan',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey,
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ],
           ),
         ),
 
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Icon(
-            Icons.person_outline_rounded,
-            color: _primaryColor,
+        PopupMenuButton<String>(
+          tooltip: 'Menu akun',
+          onSelected: (value) {
+            if (value == 'logout') _konfirmasiLogout();
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem<String>(
+              value: 'logout',
+              child: Row(
+                children: [
+                  Icon(Icons.logout_rounded, color: Colors.red),
+                  SizedBox(width: 10),
+                  Text('Logout'),
+                ],
+              ),
+            ),
+          ],
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Icon(Icons.person_outline_rounded, color: _primaryColor),
           ),
         ),
       ],
@@ -317,10 +392,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           const Text(
             'Selamat datang kembali,',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: Colors.white70, fontSize: 13),
           ),
 
           const SizedBox(height: 5),
@@ -339,10 +411,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 5),
 
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 5,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(20),
@@ -368,10 +437,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     const Text(
                       'Paket dalam pengiriman',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
 
                     const SizedBox(height: 5),
@@ -424,10 +490,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           const Text(
             'Batas maksimal 20 paket aktif',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 11,
-            ),
+            style: TextStyle(color: Colors.white70, fontSize: 11),
           ),
         ],
       ),
@@ -456,8 +519,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             value: _loadingPaket
                 ? '...'
                 : _errorPaket != null
-                    ? '-'
-                    : '$_totalPaketAktif',
+                ? '-'
+                : '$_totalPaketAktif',
             subtitle: 'Sedang dikirim',
             color: _primaryColor,
           ),
@@ -472,10 +535,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             value: _loadingCod
                 ? '...'
                 : _errorCod != null
-                    ? '-'
-                    : _formatRupiah(
-                        _ringkasanCod?.totalBelumDisetor ?? 0,
-                      ),
+                ? '-'
+                : _formatRupiah(_ringkasanCod?.totalBelumDisetor ?? 0),
             subtitle: 'Perlu disetorkan',
             color: const Color(0xFFE69A35),
           ),
@@ -513,13 +574,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           const SizedBox(height: 13),
 
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 11,
-            ),
-          ),
+          Text(title, style: const TextStyle(color: Colors.grey, fontSize: 11)),
 
           const SizedBox(height: 5),
 
@@ -540,10 +595,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           Text(
             subtitle,
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 10,
-            ),
+            style: const TextStyle(color: Colors.grey, fontSize: 10),
           ),
         ],
       ),
@@ -555,19 +607,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_loadingPaket && _daftarPaket.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(25),
-        child: Center(
-          child: CircularProgressIndicator(
-            color: _primaryColor,
-          ),
-        ),
+        child: Center(child: CircularProgressIndicator(color: _primaryColor)),
       );
     }
 
     if (_errorPaket != null && _daftarPaket.isEmpty) {
-      return _buildErrorCard(
-        message: _errorPaket!,
-        onRetry: _loadPaket,
-      );
+      return _buildErrorCard(message: _errorPaket!, onRetry: _loadPaket);
     }
 
     if (_daftarPaket.isEmpty) {
@@ -588,18 +633,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               'Menampilkan 3 dari ${_daftarPaket.length} paket di halaman ini',
-              style: const TextStyle(
-                color: Colors.grey,
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: Colors.grey, fontSize: 11),
             ),
           ),
 
         if (_errorPaket != null)
-          _buildErrorCard(
-            message: _errorPaket!,
-            onRetry: _loadPaket,
-          ),
+          _buildErrorCard(message: _errorPaket!, onRetry: _loadPaket),
       ],
     );
   }
@@ -631,10 +670,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
 
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF2DE),
                   borderRadius: BorderRadius.circular(20),
@@ -655,11 +691,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           Row(
             children: [
-              const Icon(
-                Icons.person_outline,
-                color: Colors.grey,
-                size: 17,
-              ),
+              const Icon(Icons.person_outline, color: Colors.grey, size: 17),
 
               const SizedBox(width: 7),
 
@@ -751,18 +783,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(15),
-          child: CircularProgressIndicator(
-            color: _primaryColor,
-          ),
+          child: CircularProgressIndicator(color: _primaryColor),
         ),
       );
     }
 
     if (_errorCod != null && _ringkasanCod == null) {
-      return _buildErrorCard(
-        message: _errorCod!,
-        onRetry: _loadCod,
-      );
+      return _buildErrorCard(message: _errorCod!, onRetry: _loadCod);
     }
 
     final cod = _ringkasanCod;
@@ -794,9 +821,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const Expanded(
                 child: Text(
                   'Ringkasan COD',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+              ),
+
+              TextButton(
+                onPressed: _bukaHalamanCod,
+                child: const Text(
+                  'Lihat Semua',
                   style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    color: _primaryColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -817,10 +853,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           const Text(
             'Total COD belum disetor',
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 11,
-            ),
+            style: TextStyle(color: Colors.grey, fontSize: 11),
           ),
 
           const SizedBox(height: 5),
@@ -838,33 +871,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           Divider(color: Colors.grey.shade200),
 
-          _buildCodRow(
-            'Jumlah paket COD',
-            '${cod.jumlahPaket} paket',
-          ),
+          _buildCodRow('Jumlah paket COD', '${cod.jumlahPaket} paket'),
 
           const SizedBox(height: 10),
 
-          _buildCodRow(
-            'Total COD',
-            _formatRupiah(cod.totalCod),
-          ),
+          _buildCodRow('Total COD', _formatRupiah(cod.totalCod)),
 
           const SizedBox(height: 10),
 
-          _buildCodRow(
-            'Sudah disetor',
-            _formatRupiah(cod.totalDisetor),
-          ),
+          _buildCodRow('Sudah disetor', _formatRupiah(cod.totalDisetor)),
 
           if (_errorCod != null) ...[
             const SizedBox(height: 10),
             Text(
               'Pembaruan COD gagal: $_errorCod',
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: Colors.red, fontSize: 11),
             ),
           ],
         ],
@@ -876,13 +897,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.grey,
-            fontSize: 12,
-          ),
-        ),
+        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
 
         Text(
           value,
@@ -910,11 +925,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.wifi_off_rounded,
-            color: Colors.red,
-            size: 28,
-          ),
+          const Icon(Icons.wifi_off_rounded, color: Colors.red, size: 28),
 
           const SizedBox(height: 8),
 
@@ -936,10 +947,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildEmptyCard({
-    required IconData icon,
-    required String message,
-  }) {
+  Widget _buildEmptyCard({required IconData icon, required String message}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(25),
@@ -954,10 +962,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Colors.grey, fontSize: 12),
           ),
         ],
       ),
@@ -981,10 +986,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           Text(
             'Aplikasi Operasional Kurir',
-            style: TextStyle(
-              color: Colors.grey.shade500,
-              fontSize: 10,
-            ),
+            style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
           ),
         ],
       ),
