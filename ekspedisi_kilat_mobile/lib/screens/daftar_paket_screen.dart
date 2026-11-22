@@ -4,23 +4,21 @@ import '../models/kurir_model.dart';
 import '../models/paket_model.dart';
 import '../services/api_service.dart';
 import '../services/paket_service.dart';
+import 'detail_paket_screen.dart';
 
 class DaftarPaketScreen extends StatefulWidget {
   final KurirModel kurir;
 
-  const DaftarPaketScreen({
-    super.key,
-    required this.kurir,
-  });
+  const DaftarPaketScreen({super.key, required this.kurir});
 
   @override
-  State<DaftarPaketScreen> createState() =>
-      _DaftarPaketScreenState();
+  State<DaftarPaketScreen> createState() => _DaftarPaketScreenState();
 }
 
 class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
   static const Color _primaryColor = Color(0xFFB82F59);
   static const Color _backgroundColor = Color(0xFFFFFAF5);
+  static const Color _textColor = Color(0xFF26334D);
 
   late final PaketService _paketService;
   late final TextEditingController _searchController;
@@ -39,13 +37,13 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
   String _searchQuery = '';
   String _filter = 'Semua';
 
+  bool get _hasMore => _currentPage < _lastPage;
+
   @override
   void initState() {
     super.initState();
 
-    _paketService = PaketService(
-      apiService: ApiService(),
-    );
+    _paketService = PaketService(apiService: ApiService());
 
     _searchController = TextEditingController();
 
@@ -70,9 +68,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
     });
 
     try {
-      final result = await _paketService.getDaftarPaket(
-        page: 1,
-      );
+      final result = await _paketService.getDaftarPaket(page: 1);
 
       if (!mounted) return;
 
@@ -116,18 +112,12 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
     try {
       final nextPage = _currentPage + 1;
 
-      final result = await _paketService.getDaftarPaket(
-        page: nextPage,
-      );
+      final result = await _paketService.getDaftarPaket(page: nextPage);
 
       if (!mounted) return;
 
       setState(() {
-        // Hindari duplikasi ID jika server mengembalikan
-        // data yang sudah pernah dimuat.
-        final existingIds = _daftarPaket
-            .map((paket) => paket.id)
-            .toSet();
+        final existingIds = _daftarPaket.map((paket) => paket.id).toSet();
 
         for (final paket in result.paket) {
           if (!existingIds.contains(paket.id)) {
@@ -155,21 +145,17 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
         _isLoadingMore = false;
       });
 
-      _showMessage(
-        'Gagal memuat halaman berikutnya.',
-        isError: true,
-      );
+      _showMessage('Gagal memuat halaman berikutnya.', isError: true);
     }
   }
-
-  bool get _hasMore => _currentPage < _lastPage;
 
   // Filter dan pencarian dilakukan pada data yang sudah dimuat.
   List<PaketModel> get _filteredPaket {
     final query = _searchQuery.trim().toLowerCase();
 
     return _daftarPaket.where((paket) {
-      final cocokPencarian = query.isEmpty ||
+      final cocokPencarian =
+          query.isEmpty ||
           paket.nomorResi.toLowerCase().contains(query) ||
           paket.namaPenerima.toLowerCase().contains(query) ||
           paket.kotaTujuan.toLowerCase().contains(query);
@@ -196,16 +182,24 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
     return 'Rp$formatted';
   }
 
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
+  void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor:
-            isError ? Colors.red.shade700 : null,
+        backgroundColor: isError ? Colors.red.shade700 : null,
         behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  // Membuka halaman detail paket.
+  void _bukaDetailPaket(PaketModel paket) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DetailPaketScreen(paketId: paket.id),
       ),
     );
   }
@@ -223,14 +217,14 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back_rounded),
-          color: const Color(0xFF26334D),
+          color: _textColor,
         ),
         title: const Text(
           'Daftar Paket',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 18,
-            color: Color(0xFF26334D),
+            color: _textColor,
           ),
         ),
       ),
@@ -242,12 +236,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  10,
-                  20,
-                  0,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -279,13 +268,10 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
               const SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
-                  child: CircularProgressIndicator(
-                    color: _primaryColor,
-                  ),
+                  child: CircularProgressIndicator(color: _primaryColor),
                 ),
               )
-            else if (_errorMessage != null &&
-                _daftarPaket.isEmpty)
+            else if (_errorMessage != null && _daftarPaket.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: _buildErrorState(),
@@ -297,21 +283,11 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  0,
-                  20,
-                  12,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      return _buildPackageCard(
-                        filtered[index],
-                      );
-                    },
-                    childCount: filtered.length,
-                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    return _buildPackageCard(filtered[index]);
+                  }, childCount: filtered.length),
                 ),
               ),
 
@@ -320,40 +296,27 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
                 _hasMore &&
                 _searchQuery.isEmpty &&
                 _filter == 'Semua')
-              SliverToBoxAdapter(
-                child: _buildLoadMoreButton(),
-              ),
+              SliverToBoxAdapter(child: _buildLoadMoreButton()),
 
             if (_isLoadingMore)
               const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.all(18),
                   child: Center(
-                    child: CircularProgressIndicator(
-                      color: _primaryColor,
-                    ),
+                    child: CircularProgressIndicator(color: _primaryColor),
                   ),
                 ),
               ),
 
-            if (!_isLoading &&
-                _daftarPaket.isNotEmpty)
+            if (!_isLoading && _daftarPaket.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    20,
-                    5,
-                    20,
-                    25,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 5, 20, 25),
                   child: Center(
                     child: Text(
                       'Menampilkan ${_daftarPaket.length} '
                       'dari $_totalPaket paket',
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 11,
-                      ),
+                      style: const TextStyle(color: Colors.grey, fontSize: 11),
                     ),
                   ),
                 ),
@@ -373,7 +336,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
           style: TextStyle(
             fontSize: 21,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF26334D),
+            color: _textColor,
           ),
         ),
 
@@ -382,11 +345,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
         Text(
           'Halo, ${widget.kurir.nama}. Berikut daftar paket '
           'yang menjadi tugas pengiriman kamu.',
-          style: const TextStyle(
-            fontSize: 12,
-            color: Colors.grey,
-            height: 1.5,
-          ),
+          style: const TextStyle(fontSize: 12, color: Colors.grey, height: 1.5),
         ),
       ],
     );
@@ -408,10 +367,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
               children: [
                 const Text(
                   'Total paket aktif',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
                 ),
 
                 const SizedBox(height: 5),
@@ -431,20 +387,13 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
 
                 const Text(
                   'Batas maksimal 20 paket aktif',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
                 ),
               ],
             ),
           ),
 
-          const Icon(
-            Icons.inventory_2_rounded,
-            size: 43,
-            color: Colors.white,
-          ),
+          const Icon(Icons.inventory_2_rounded, size: 43, color: Colors.white),
         ],
       ),
     );
@@ -460,14 +409,8 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
       },
       decoration: InputDecoration(
         hintText: 'Cari resi, nama penerima, atau kota...',
-        hintStyle: const TextStyle(
-          fontSize: 12,
-          color: Colors.grey,
-        ),
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: _primaryColor,
-        ),
+        hintStyle: const TextStyle(fontSize: 12, color: Colors.grey),
+        prefixIcon: const Icon(Icons.search_rounded, color: _primaryColor),
         suffixIcon: _searchQuery.isNotEmpty
             ? IconButton(
                 onPressed: () {
@@ -482,27 +425,18 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
             : null,
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          vertical: 14,
-        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(
-            color: Colors.grey.shade200,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade200),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(
-            color: Colors.grey.shade200,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade200),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(
-            color: _primaryColor,
-            width: 1.3,
-          ),
+          borderSide: const BorderSide(color: _primaryColor, width: 1.3),
         ),
       ),
     );
@@ -526,14 +460,10 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
               selectedColor: _primaryColor,
               backgroundColor: Colors.white,
               side: BorderSide(
-                color: selected
-                    ? _primaryColor
-                    : Colors.grey.shade200,
+                color: selected ? _primaryColor : Colors.grey.shade200,
               ),
               labelStyle: TextStyle(
-                color: selected
-                    ? Colors.white
-                    : const Color(0xFF26334D),
+                color: selected ? Colors.white : _textColor,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -558,167 +488,169 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF26334D),
+            color: _textColor,
           ),
         ),
 
         Text(
           '$count ditampilkan',
-          style: const TextStyle(
-            color: Colors.grey,
-            fontSize: 11,
-          ),
+          style: const TextStyle(color: Colors.grey, fontSize: 11),
         ),
       ],
     );
   }
 
+  // Kartu paket yang bisa ditekan untuk membuka detail.
   Widget _buildPackageCard(PaketModel paket) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
+      child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: Colors.grey.shade100,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  paket.nomorResi,
-                  style: const TextStyle(
-                    color: Color(0xFF26334D),
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF2DE),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  paket.statusPaket,
-                  style: const TextStyle(
-                    color: Color(0xFFB97818),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          _buildInfoRow(
-            Icons.person_outline_rounded,
-            paket.namaPenerima,
-          ),
-
-          const SizedBox(height: 9),
-
-          _buildInfoRow(
-            Icons.location_on_outlined,
-            '${paket.kotaTujuan}, ${paket.alamatTujuan}',
-          ),
-
-          if (paket.noTeleponPenerima.isNotEmpty) ...[
-            const SizedBox(height: 9),
-
-            _buildInfoRow(
-              Icons.phone_outlined,
-              paket.noTeleponPenerima,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(17),
+          onTap: () => _bukaDetailPaket(paket),
+          child: Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: Colors.grey.shade100),
             ),
-          ],
-
-          if (paket.isCod) ...[
-            const SizedBox(height: 13),
-
-            Divider(
-              color: Colors.grey.shade100,
-              height: 1,
-            ),
-
-            const SizedBox(height: 11),
-
-            Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: const Text(
-                    'COD',
-                    style: TextStyle(
-                      color: Color(0xFF2E7D32),
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        paket.nomorResi,
+                        style: const TextStyle(
+                          color: _textColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
+
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF2DE),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        paket.statusPaket,
+                        style: const TextStyle(
+                          color: Color(0xFFB97818),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
 
-                const Spacer(),
+                const SizedBox(height: 14),
 
-                Text(
-                  _formatRupiah(paket.nilaiCod),
-                  style: const TextStyle(
-                    color: Color(0xFF26334D),
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                _buildInfoRow(Icons.person_outline_rounded, paket.namaPenerima),
+
+                const SizedBox(height: 9),
+
+                _buildInfoRow(
+                  Icons.location_on_outlined,
+                  '${paket.kotaTujuan}, ${paket.alamatTujuan}',
+                ),
+
+                if (paket.noTeleponPenerima.isNotEmpty) ...[
+                  const SizedBox(height: 9),
+
+                  _buildInfoRow(Icons.phone_outlined, paket.noTeleponPenerima),
+                ],
+
+                if (paket.isCod) ...[
+                  const SizedBox(height: 13),
+
+                  Divider(color: Colors.grey.shade100, height: 1),
+
+                  const SizedBox(height: 11),
+
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F5E9),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: const Text(
+                          'COD',
+                          style: TextStyle(
+                            color: Color(0xFF2E7D32),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+
+                      const Spacer(),
+
+                      Text(
+                        _formatRupiah(paket.nilaiCod),
+                        style: const TextStyle(
+                          color: _textColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+
+                const SizedBox(height: 13),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Lihat Detail Paket',
+                        style: TextStyle(
+                          color: _primaryColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+
+                      const SizedBox(width: 5),
+
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 11,
+                        color: _primaryColor,
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ],
-
-          const SizedBox(height: 13),
-
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              'Detail paket akan tersedia pada tahap berikutnya',
-              style: TextStyle(
-                color: Colors.grey.shade500,
-                fontSize: 10,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildInfoRow(
-    IconData icon,
-    String text,
-  ) {
+  Widget _buildInfoRow(IconData icon, String text) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icon,
-          color: Colors.grey,
-          size: 17,
-        ),
+        Icon(icon, color: Colors.grey, size: 17),
 
         const SizedBox(width: 8),
 
@@ -740,10 +672,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
 
   Widget _buildLoadMoreButton() {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
@@ -752,12 +681,8 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
           label: const Text('Muat Lebih Banyak'),
           style: OutlinedButton.styleFrom(
             foregroundColor: _primaryColor,
-            side: const BorderSide(
-              color: _primaryColor,
-            ),
-            padding: const EdgeInsets.symmetric(
-              vertical: 13,
-            ),
+            side: const BorderSide(color: _primaryColor),
+            padding: const EdgeInsets.symmetric(vertical: 13),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -774,20 +699,13 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.wifi_off_rounded,
-              color: Colors.red,
-              size: 42,
-            ),
+            const Icon(Icons.wifi_off_rounded, color: Colors.red, size: 42),
 
             const SizedBox(height: 12),
 
             const Text(
               'Gagal Memuat Paket',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
 
             const SizedBox(height: 7),
@@ -795,10 +713,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
             Text(
               _errorMessage ?? 'Terjadi kesalahan.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.grey,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
 
             const SizedBox(height: 12),
@@ -819,8 +734,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
   }
 
   Widget _buildEmptyState() {
-    final hasSearch = _searchQuery.isNotEmpty ||
-        _filter != 'Semua';
+    final hasSearch = _searchQuery.isNotEmpty || _filter != 'Semua';
 
     return Center(
       child: Padding(
@@ -829,9 +743,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              hasSearch
-                  ? Icons.search_off_rounded
-                  : Icons.inventory_2_outlined,
+              hasSearch ? Icons.search_off_rounded : Icons.inventory_2_outlined,
               size: 48,
               color: Colors.grey.shade400,
             ),
@@ -839,13 +751,11 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
             const SizedBox(height: 12),
 
             Text(
-              hasSearch
-                  ? 'Paket tidak ditemukan'
-                  : 'Belum Ada Paket',
+              hasSearch ? 'Paket tidak ditemukan' : 'Belum Ada Paket',
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
-                color: Color(0xFF26334D),
+                color: _textColor,
               ),
             ),
 
@@ -855,7 +765,7 @@ class _DaftarPaketScreenState extends State<DaftarPaketScreen> {
               hasSearch
                   ? 'Coba gunakan kata kunci atau filter lain.'
                   : 'Saat ada paket yang ditugaskan kepada kamu, '
-                      'paket akan muncul di sini.',
+                        'paket akan muncul di sini.',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.grey,
