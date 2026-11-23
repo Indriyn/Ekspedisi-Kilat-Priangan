@@ -12,7 +12,23 @@ class EnsureKurirPasswordChanged
     {
         $user = $request->user();
 
-        if (!$user || $user->force_change_password) {
+        if (!$user || $user->role !== 'kurir') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses hanya diperbolehkan untuk akun kurir.',
+                'data' => null,
+            ], 403);
+        }
+
+        if (!$user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun kurir tidak aktif.',
+                'data' => null,
+            ], 403);
+        }
+
+        if ($user->force_change_password) {
             return response()->json([
                 'success' => false,
                 'message' => 'Silakan ganti password pertama terlebih dahulu.',

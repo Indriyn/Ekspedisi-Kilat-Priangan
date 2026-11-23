@@ -236,4 +236,22 @@ class KurirApiPaketTest extends TestCase
         $this->getJson('/api/kurir/paket')
             ->assertUnauthorized();
     }
+
+    public function test_kurir_nonaktif_tidak_dapat_mengakses_daftar_paket(): void
+    {
+        $kurir = $this->buatKurir();
+
+        $token = $this->tokenKurir($kurir);
+
+        $kurir->user->update([
+            'is_active' => false,
+        ]);
+
+        $this->withToken($token)
+            ->getJson('/api/kurir/paket')
+            ->assertForbidden()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Akun kurir tidak aktif.');
+    }
+
 }
